@@ -86,7 +86,7 @@ const browsers=[]; let relay; const errors=[];
   assert.ok(await B.evaluate(()=>document.getElementById('online').style.display==='none'&&document.getElementById('start').style.display==='none'&&document.getElementById('menu').style.display!=='flex'),'B ist nach dem Beitritt direkt im Spiel');
   // A läuft ein Stück, B sieht ihn dort
   await A.evaluate(()=>{ window.__leopard.players[0].g.position.set(20,3,14); });
-  await wait(1200);
+  await until(B,()=>[...window.__leopard.remotes.values()].some(r=>r.g.visible&&Math.abs(r.g.position.x-20)<0.5&&/Stufe/.test(r.labelTxt)),30000);
   const seenByB=await B.evaluate(()=>[...window.__leopard.remotes.values()].map(r=>({x:r.g.position.x,z:r.g.position.z,vis:r.g.visible,label:r.labelTxt})));
   const posA=await A.evaluate(()=>{ const p=window.__leopard.players[0]; return {x:p.g.position.x,z:p.g.position.z}; });
   assert.equal(seenByB.length,1,'B sieht genau einen anderen Leoparden');
