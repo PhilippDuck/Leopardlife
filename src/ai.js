@@ -16,7 +16,7 @@ import { G } from './state.js';
 import { saltNear, trailDrinkSpot, trailStep, trailTo } from './trails.js';
 import { H, PONDS, RIV_FORD, RIV_SWIM, WORLD, collide, fordX, inWater, nearestPond, riverDepth, riverNear, samePond } from './terrain.js';
 import { addTrack } from './tracks.js';
-import { floatText } from './ui.js';
+import { floatText, floatTextFor } from './ui.js';
 import { rnd } from './util.js';
 import { crocStep } from './crocodile.js';
 import { snakeStep } from './snake.js';
@@ -122,7 +122,7 @@ function guardYoung(a,T){
     const kd=Math.hypot(T.x-k.x,T.z-k.z);
     if(kd<(T.sneak?5:8)){
       a.state='chase'; a.tgt=T; a.aggro=4.5; a.lost=0; a.sus=0; a.gcd=14; if(!T.ghost) snd.alert(); if(a.sp.pred) growlAt(a);
-      floatText('!',a.x,H(a.x,a.z)+a.sp.size*2.2,a.z,'#ff5a3c');
+      floatTextFor(T,'!',a.x,H(a.x,a.z)+a.sp.size*2.2,a.z,'#ff5a3c');
       for(const o of a.kids) if(!o.dead) startFlee(o);
       const now=performance.now(); if(now-(T.guardMsgAt||-1e9)>40000){ T.guardMsgAt=now; tell(T,'Vorsicht – ein Elterntier ('+a.sp.n+') verteidigt sein Junges!','#ff8a70'); }
       return true; } }
@@ -191,7 +191,7 @@ function updateAnimal(a,dt){
       if(d<detect){
         if(a.sus<=0&&me) snd.notice();
         a.sus+=dt*(0.3+0.85*(1-d/detect));
-        if(a.sus>=1){ a.sus=0; a.near=false; a.state='chase'; a.lost=0; if(me) snd.alert(); if(sp.pred) growlAt(a); recruitPack(a); floatText('!',a.x,H(a.x,a.z)+sp.size*2.2,a.z,'#ff5a3c'); }
+        if(a.sus>=1){ a.sus=0; a.near=false; a.state='chase'; a.lost=0; if(me) snd.alert(); if(sp.pred) growlAt(a); recruitPack(a); floatTextFor(T,'!',a.x,H(a.x,a.z)+sp.size*2.2,a.z,'#ff5a3c'); }
       } else a.sus=Math.max(0,a.sus-dt*0.35);
     } else {
       a.sus=0;
@@ -204,7 +204,7 @@ function updateAnimal(a,dt){
     const c=a.carc;
     if(!c||!c.carc||c.carc.tree!=null){ a.state='wander'; a.timer=0; a.carc=null; }   // im Baum kommen sie nicht heran
     else { const cx=c.x-a.x, cz=c.z-a.z, cd=Math.hypot(cx,cz), pd=Math.hypot(T.x-c.x,T.z-c.z);
-      if(hostile&&!T.safe&&cd<25&&(pd<10||d<detect)){ a.state='chase'; a.lost=0; a.aggro=4; a.carc=null; if(me) snd.alert(); growlAt(a); floatText('!',a.x,H(a.x,a.z)+sp.size*2.2,a.z,'#ff5a3c'); }
+      if(hostile&&!T.safe&&cd<25&&(pd<10||d<detect)){ a.state='chase'; a.lost=0; a.aggro=4; a.carc=null; if(me) snd.alert(); growlAt(a); floatTextFor(T,'!',a.x,H(a.x,a.z)+sp.size*2.2,a.z,'#ff5a3c'); }
       else if(!hostile&&d<9){ a.carc=null; startFlee(a); }          // vor einem starken Jäger weichen Aasfresser zurück
       else if(cd>c.rad+1.3) moveAnimal(a,cx,cz,sp.spd*0.75,dt);
       else { a.g.rotation.y=Math.atan2(cx,cz); animLegs(a.g,a.ph,0.04); a.eatT+=dt; if(a.eatT>3){ a.eatT=0; c.carc.meat--; } } }

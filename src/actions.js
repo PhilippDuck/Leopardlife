@@ -10,7 +10,7 @@ import { reloadWorld } from './regions.js';
 import { D, REG, REG_ID, S, beaten, dmg, maxHp, maxSt, pScale, resetState, save, xpNeed } from './save.js';
 import { G } from './state.js';
 import { H } from './terrain.js';
-import { floatText, toast } from './ui.js';
+import { floatText, floatTextFor, toast } from './ui.js';
 import { $, rnd } from './util.js';
 import { trees } from './vegetation.js';
 import { FOOD_MAX, cub, rebuildCub, spawnSpot } from './family.js';
@@ -73,7 +73,7 @@ function doPounce(p=P){
   p.st-=15; p.pounce=(p.leap?0.55:0.38)+0.04*p.L.b.jmp; p.pT=p.pounce; p.pcd=1.3-0.2*p.L.b.jmp; p.hit=false; snd.pounce();
   if(!pounceRun(p)) p.rot=Math.atan2(-Math.sin(p.cam.yaw),-Math.cos(p.cam.yaw));   // sonst: in die Richtung, in die er gerade läuft bzw. schaut
   if(tryFishCatch(p)){
-    p.L.hunger=Math.min(100,p.L.hunger+12); floatText('Fisch gefangen · +12 Sättigung',p.x,p.y+1.8*pScale(p.L),p.z,'#9ed7ce');
+    p.L.hunger=Math.min(100,p.L.hunger+12); floatTextFor(p,'Fisch gefangen · +12 Sättigung',p.x,p.y+1.8*pScale(p.L),p.z,'#9ed7ce');
     tell(p,'Ein kleiner Fisch – nicht viel, aber besser als nichts. +2 EP','#9ed7ce'); gainXp(2,p);
     if(G.discoverFish) G.discoverFish(p); save();
   }
@@ -136,7 +136,7 @@ function hurtPlayer(d,a,force,p=P){
   p.hp-=d; p.combatT=5; p.cam.shake=Math.max(p.cam.shake,Math.min(0.6,0.15+d/maxHp(p.L)));
   buzz(p,Math.min(1,0.35+d/maxHp(p.L)),0.5,220); hEl(p,'hurt').style.opacity='0.8';
   p.hurtT=0.25;
-  floatText('-'+Math.round(d),p.x,p.camY+1.5*pScale(p.L),p.z,'#ff7a5c');
+  floatTextFor(p,'-'+Math.round(d),p.x,p.camY+1.5*pScale(p.L),p.z,'#ff7a5c');
   if(p.hp<=0){
     // Koop: zu Boden gehen, solange ein anderer noch steht (online auch auf einem anderen Gerät);
     // fällt der Letzte am Gerät, endet es für alle hier wie im Einzelspiel (über Spieler 1)
@@ -212,7 +212,7 @@ $('btnRespawn').onclick=()=>respawn();
 function hitAnimal(a,p=P){
   if(a.sp.human){ humanHit(a,p); return; }   // Wilderer: verletzen und vertreiben, nicht erlegen
   if(a.rolled){   // eingerolltes Schuppentier: Der Biss gleitet am Panzer ab
-    p.combatT=5; if(!p.ghost){ floatText('Panzer! Der Biss gleitet ab',a.x,H(a.x,a.z)+a.sp.size*2,a.z,'#ddd'); snd.hit(); }
+    p.combatT=5; if(!p.ghost){ floatTextFor(p,'Panzer! Der Biss gleitet ab',a.x,H(a.x,a.z)+a.sp.size*2,a.z,'#ddd'); snd.hit(); }
     a.rollT=Math.max(a.rollT||0,rnd(6,10)); return; }
   painCry(a);
   let d=p.ghost?p.atkD:dmg(p.L), amb=false; const leap=!!p.leap;
@@ -237,8 +237,8 @@ function hitAnimal(a,p=P){
 }
 /** Was Spieler p bei seinem Treffer auf a sieht, hört und lernt (online auch auf dem Gerät eines Gastes, mit dem Tier vom Gastgeber) */
 function hitFx(a,p,d,amb,leap){
-  if(leap) floatText('Sprung vom Baum!',p.x,p.camY+2*pScale(p.L),p.z,'#9be07f');
-  floatText((amb?'Hinterhalt! ':'')+'-'+d,a.x,H(a.x,a.z)+a.sp.size*1.8,a.z,amb?'#f2b84b':'#fff');
+  if(leap) floatTextFor(p,'Sprung vom Baum!',p.x,p.camY+2*pScale(p.L),p.z,'#9be07f');
+  floatTextFor(p,(amb?'Hinterhalt! ':'')+'-'+d,a.x,H(a.x,a.z)+a.sp.size*1.8,a.z,amb?'#f2b84b':'#fff');
   G.lastHit=a; G.lastHitT=6; snd.hit(); if(amb){ snd.ambush(); goalEvent('amb',1); buzz(p,0.25,0.6,120); G.slowT=Math.max(G.slowT,0.16); p.cam.shake=Math.max(p.cam.shake,0.3*pScale(p.L)); }
   if(amb) cubLearn(p,'amb');
 }
@@ -246,7 +246,7 @@ function hitFx(a,p,d,amb,leap){
 function defendYoung(kid,p){
   for(const o of animals){ if(o.dead||o.juv||o.sp!==kid.sp||!o.sp.guard||o.held) continue;
     if(o!==kid.mom&&Math.hypot(o.x-kid.x,o.z-kid.z)>30) continue;
-    o.state='chase'; o.tgt=p; o.aggro=6; o.lost=0; o.scared=0; o.gcd=12; floatText('!',o.x,H(o.x,o.z)+o.sp.size*2.2,o.z,'#ff5a3c'); }
+    o.state='chase'; o.tgt=p; o.aggro=6; o.lost=0; o.scared=0; o.gcd=12; floatTextFor(p,'!',o.x,H(o.x,o.z)+o.sp.size*2.2,o.z,'#ff5a3c'); }
 }
 /** Tier a ist erlegt (von Spieler p); fromWounds: an seinen Wunden gestorben, während der Jäger anderswo ist */
 /** Getroffene Beute schreit: Hase und Maus quieken, Wild- und Warzenschwein quieken laut */
@@ -276,7 +276,7 @@ function killRewards(a,p,fromWounds,xpv,albino){
     if(fromWounds) tell(p,a.sp.n+': an den Wunden verendet – folge der Blutspur zum Kadaver!','#f2b84b');
     p.hp=Math.min(maxHp(p.L),p.hp+maxHp(p.L)*0.25+a.sp.xp*0.1);
     if(albino) tell(p,'Seltene Beute: ein Albino! Doppelte Erfahrung.','#f2b84b');
-    floatText('+'+xpv+' EP',p.x,p.y+2*pScale(p.L),p.z,'#8ad4ef');
+    floatTextFor(p,'+'+xpv+' EP',p.x,p.y+2*pScale(p.L),p.z,'#8ad4ef');
     gainXp(xpv,p);
     if(a.sp.boss&&!beaten(REG_ID)){ S.beat=Object.assign({},S.beat,{[REG_ID]:true}); if(REG_ID==='savanne') S.won=true; save(); $('winTitle').textContent=REG.winT; $('winText').textContent=REG.winX; setTimeout(()=>{ snd.win(); $('win').style.display='flex'; G.paused=true; if(document.exitPointerLock) document.exitPointerLock(); },900); }
   }

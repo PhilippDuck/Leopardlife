@@ -29,6 +29,7 @@ import { G } from './state.js';
 import { setWeather, W } from './weather.js';
 import { EV, applyEvent } from './worldevents.js';
 import { termiteBits, termiteGuest } from './termites.js';
+import { floatTextFor } from './ui.js';
 
 /** Tiere so oft je Sekunde senden; Tageszeit, Wetter, Wind und Ereignis alle ENV_MS */
 const WD_MS=100, ENV_MS=1000;
@@ -57,8 +58,8 @@ const sentAnimals=new Map();
 /** Neues Gerät im Raum: alles noch einmal vollständig schicken */
 joinHooks.push(()=>{ sentAnimals.clear(); envAt=0; });
 function nearGuest(a){ for(const gh of ghosts){ const dx=gh.x-a.x, dz=gh.z-a.z; if(dx*dx+dz*dz<NET_R*NET_R) return true; } return false; }
-/** Zustand als Bits: 1 sichtbar, 2 tot, 4 jagt/greift an, 8 flieht, 16 blutet (Blutspur); Termitenfresser: 32 eingerollt, 64 gräbt, 128 schläft */
-function bitsOf(a){ return (a.g.visible?1:0)|(a.dead?2:0)|(a.state==='chase'||a.state==='lunge'?4:0)|(a.state==='flee'?8:0)|(a.wound&&a.wound.die?16:0)|(a.sp.termite?termiteBits(a):0); }
+/** Zustand als Bits: 1 sichtbar, 2 tot, 4 jagt/greift an, 8 flieht, 16 blutet; Termiten: 32/64/128; Elefanten: 256 droht, 512 stürmt */
+function bitsOf(a){ return (a.g.visible?1:0)|(a.dead?2:0)|(a.state==='chase'||a.state==='lunge'?4:0)|(a.state==='flee'?8:0)|(a.wound&&a.wound.die?16:0)|(a.sp.termite?termiteBits(a):0)|(a.sp.elephant&&a.state==='threat'?256:0)|(a.sp.elephant&&a.state==='charge'?512:0); }
 /** Wer zieht den Kadaver a? Gerät·8 + Spielernummer (eigener Spieler des Gastgebers oder ein Gast), sonst 0 */
 function draggerOf(a){
   if(!a.carc) return 0;
@@ -87,8 +88,8 @@ function releaseStale(a,now){
   if(a.held&&a.held.ghost&&(ghosts.indexOf(a.held)<0||now-(a.heldAt||0)>HOLD_MS)) a.held=null;
   if(a.netDrag&&(ghosts.indexOf(a.netDrag)<0||now-(a.dragAt||0)>DRAG_MS)) a.netDrag=null;
 }
-/** Wen jagt das Tier? Gerät·8 + Spielernummer, wenn es einen Gast ist, sonst 0 */
-function tgtOf(a){ const t=a.tgt; return t&&t.ghost&&(a.state==='chase'||a.state==='lunge')?t.peer*8+t.num:0; }
+/** Ziel: Gerät·8 + Spielernummer für Gäste bei Jagd oder Elefantendrohung, sonst 0 */
+function tgtOf(a){ const t=a.tgt; return t&&t.ghost&&(a.state==='chase'||a.state==='lunge'||a.state==='threat'||a.state==='charge')?t.peer*8+t.num:0; }
 function hostSend(now){
   if(now<wdAt) return; wdAt=now+WD_MS;
   const add=[], st=[], seen=new Set();
@@ -214,6 +215,19 @@ onNet('wd',m=>{
   if(Array.isArray(m.a)) for(const s of m.a){
     if(!Array.isArray(s)||s.length<13||!s.every(isNum)) continue;
     const a=mirror.get(s[0]); if(!a) continue;
+    const old=a.netBits||0, bits=s[8];
+    const to=s[9];
+    if((bits&4)&&!(old&4)&&to&&Math.floor(to/8)===net.id){
+      const p=players.find(o=>(o.num||1)===to%8); if(p){ snd.alert(); floatTextFor(p,'!',s[1],s[2]+a.sp.size*2.2,s[3],'#ff5a3c'); }
+    }
+    if(a.sp.elephant&&(bits&768)&&((bits&768)!==(old&768))){
+      snd3d(['eleTrumpet'],s[1],s[3],1,145);
+      if(to&&Math.floor(to/8)===net.id){ const p=players.find(o=>(o.num||1)===to%8); if(p){
+        floatTextFor(p,'!',s[1],s[2]+a.sp.size*2,s[3],'#ff5a3c');
+        if((bits&256)&&!(old&256)) tell(p,'Elefanten! Sie spreizen die Ohren und trompeten – geh langsam zurück, sonst greifen sie an.','#ff8a70');
+      } }
+    }
+    a.netBits=bits;
     const b=a.nb||(a.nb=[]); b.push({t:now,s}); if(b.length>8) b.shift(); a.nseen=now;
   }
   if(Array.isArray(m.e)&&m.e.length>=9){ const e=m.e;

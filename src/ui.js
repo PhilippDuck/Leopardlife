@@ -30,5 +30,17 @@ function floatText(txt,x,y,z,c){
     setTimeout(()=>el.remove(),1050);
   }
 }
+/** Schwebender Hinweis nur in der Anzeige des betroffenen Spielers. */
+function floatTextFor(p,txt,x,y,z,c){
+  if(!p||p.ghost) return;
+  const frame=p===P?$('ph0'):p.hud; if(!frame) return;
+  v3.set(x,y,z).project(p.camera||camera); if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1) return;
+  const W=frame.clientWidth||window.innerWidth, Hh=frame.clientHeight||window.innerHeight;
+  const el=document.createElement('div'); el.className='float'; el.textContent=txt; el.style.color=c||'#fff';
+  el.style.left=((v3.x*0.5+0.5)*W-20)+'px'; el.style.top=((-v3.y*0.5+0.5)*Hh-20)+'px';
+  frame.appendChild(el);
+  requestAnimationFrame(()=>{ el.style.transform='translateY(-60px)'; el.style.opacity='0'; });
+  setTimeout(()=>el.remove(),1050);
+}
 
-export { floatText, showToast, toast, toastQ };
+export { floatText, floatTextFor, showToast, toast, toastQ };

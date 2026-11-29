@@ -4,13 +4,15 @@
 // wer näher kommt oder bleibt, wird niedergetrampelt.
 import { hurtPlayer } from './actions.js';
 import { moveAnimal } from './ai.js';
-import { snd } from './audio.js';
+import { snd3d } from './audio.js';
 import { tell } from './coop.js';
 import { puff } from './effects.js';
 import { animLegs } from './models.js';
 import { pScale } from './save.js';
 import { H } from './terrain.js';
-import { floatText } from './ui.js';
+import { floatTextFor } from './ui.js';
+
+function trumpet(a){ snd3d(['eleTrumpet'],a.x,a.z,1,145); }
 
 const ELE_WARN_R=20, ELE_WARN_SNEAK_R=11;   // so nah darf ein Leopard der Herde kommen (normal / schleichend), dann droht sie
 const ELE_KID_R=15;                     // bei den Jungen sind sie empfindlicher
@@ -34,7 +36,7 @@ function eleThreat(a,T,d){
 }
 function eleStartThreat(a,T,d){
   a.state='threat'; a.lt=ELE_THREAT_T; a.tgt=T; a.threatD=d;
-  snd.trumpet(1); floatText('!',a.x,H(a.x,a.z)+a.sp.size*2,a.z,'#ff5a3c');
+  trumpet(a); floatTextFor(T,'!',a.x,H(a.x,a.z)+a.sp.size*2,a.z,'#ff5a3c');
   for(const o of a.herd||[]){ if(o===a||o.dead||o.juv) continue; if(o.state==='wander'||o.state==='drink'){ o.state='alert'; o.lt=ELE_THREAT_T+1; o.tgt=T; } }
   for(const o of a.herd||[]) for(const k of o.kids||[]) if(!k.dead){ k.tx=o.x; k.tz=o.z; }   // Junge drängen sich an die Mütter
   const now=performance.now(); if(now-(T.eleMsgAt||-1e9)>60000){ T.eleMsgAt=now; tell(T,'Elefanten! Sie spreizen die Ohren und trompeten – geh langsam zurück, sonst greifen sie an.','#ff8a70'); }
@@ -50,7 +52,7 @@ function elephantStep(a,dt,T,d,dx,dz){
     a.lt-=dt;
     const closer=d<a.threatD-2||d<ELE_ATTACK_R*0.6;
     if(T.dead||T.safe||T.tree!=null) eleCalm(a,ELE_CALM_T*0.5);
-    else if((closer&&a.lt<ELE_THREAT_T-ELE_THREAT_MIN)||(a.lt<=0&&d<ELE_ATTACK_R+a.rad)){ a.state='charge'; a.lt=ELE_CHARGE_T; snd.trumpet(1); }
+    else if((closer&&a.lt<ELE_THREAT_T-ELE_THREAT_MIN)||(a.lt<=0&&d<ELE_ATTACK_R+a.rad)){ a.state='charge'; a.lt=ELE_CHARGE_T; trumpet(a); }
     else if(a.lt<=0){ eleCalm(a,ELE_CALM_T*0.6); }
   } else if(a.state==='charge'){
     eleAlarm(a,0.6,dt); a.lt-=dt;
