@@ -21,7 +21,8 @@ let mateList=[];
 const online=()=>net.state==='online'&&net.peers.size>0;
 netMates.list=()=>mateList;
 netMates.myName=()=>net.state==='online'?ownName():null;
-netMates.onPing=p=>netSend({t:'ping',pn:p.num||1});
+// nicht 'ping': das beantwortet der Relay selbst (Ping-Messung) und leitet es nicht weiter
+netMates.onPing=p=>netSend({t:'call',pn:p.num||1});
 G.netSleep=()=>{ if(!NET_GUEST&&net.role==='host') netSend({t:'sleep'}); };
 /** Was die anderen fürs Paaren wissen müssen (geht mit dem Profil, net.js) */
 const mateInfo=p=>{ const L=ensureKin(p.L); return {id:L.id,par:(L.parents||[]).slice(0,2),tr:(L.traits||[]).slice(0,8),gen:L.gen||1,busy:kidOf(p)||S.preg>0?1:0}; };
@@ -39,7 +40,8 @@ function updateNetCoop(dt){
     const bits=s[16];
     q.name=(net.peers.get(r.peer)?.name||'Leopard')+(r.num>1?' ('+r.num+')':'');
     q.x=s[17]; q.z=s[18]; q.y=r.g?r.g.position.y:s[19]; q.L.lvl=s[13];
-    q.dead=!!(bits&8); q.downT=bits&32?(s[21]>=0?s[21]:1):null; q.noTime=!(s[21]>=0);   // ältere Version: ohne Restzeit q.helping=!!(bits&64); q.wantSleep=!!(bits&128); q.biting=!!(bits&256); q.revT=s[20]||0;
+    q.dead=!!(bits&8); q.downT=bits&32?(s[21]>=0?s[21]:1):null; q.noTime=!(s[21]>=0);   // ältere Version: ohne Restzeit
+    q.helping=!!(bits&64); q.wantSleep=!!(bits&128); q.biting=!!(bits&256); q.revT=s[20]||0;
     const kin=r.kin; if(kin&&typeof kin.id==='string'){ q.L.id=kin.id; q.L.parents=Array.isArray(kin.par)?kin.par.filter(x=>typeof x==='string'):[]; q.L.traits=Array.isArray(kin.tr)?kin.tr.filter(x=>typeof x==='string'):[]; q.L.gen=+kin.gen||1; q.busy=!!kin.busy; }
     q.fur=r.fur||null;
     if(q.pingT>0) q.pingT-=dt;
@@ -54,7 +56,7 @@ function updateNetCoop(dt){
   mateList=out;
 }
 /** Ein anderes Gerät ruft (markiert): sein Leopard ist für einige Sekunden markiert */
-onNet('ping',m=>{ const q=mates.get(m.from+':'+m.pn); if(!q) return; q.pingT=6; snd.click(); toast(q.name+' ruft dich – folge der Markierung.','#ffd27a'); });
+onNet('call',m=>{ const q=mates.get(m.from+':'+m.pn); if(!q) return; q.pingT=6; snd.click(); toast(q.name+' ruft dich – folge der Markierung.','#ffd27a'); });
 /** Ein Mitspieler eines anderen Geräts greift das Tier an, an dem sich ein eigener Spieler festgebissen hat */
 onNet('assist',m=>{ const p=players.find(o=>(o.num||1)===m.tn); if(p&&p.bite&&mates.has(m.from+':'+m.pn)) helpBite(p); });
 /** Paaren: Anfrage eines anderen Geräts – passt es, bekommt der eigene Spieler einen Wurf, und das andere Gerät erfährt es */
