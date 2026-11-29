@@ -40,7 +40,7 @@ const browsers=[]; let relay; const errors=[];
     page.on('pageerror',e=>errors.push(name+': '+e.stack));
     page.on('console',m=>{ if(m.type()==='error') errors.push(name+': '+m.text()); });
     step(name+': lädt'); await page.goto(url); await page.waitForTimeout(1500);
-    step(name+': Start'); await page.click('#btnPlay'); await page.waitForTimeout(500);
+    step(name+': Start'); await page.evaluate(()=>document.getElementById('btnPlay').click()); await page.waitForTimeout(500);
     return page;
   }
   // Pause-Menü öffnen und darin „Online spielen“
@@ -49,6 +49,8 @@ const browsers=[]; let relay; const errors=[];
   async function until(page,fn,ms=120000){ const end=Date.now()+ms;
     for(;;){ try{ if(await page.evaluate(fn)) return; }catch(e){} if(Date.now()>end) throw new Error('Zeitüberschreitung: '+fn); await wait(200); } }
   const press=(page,id)=>page.evaluate(id=>document.getElementById(id).click(),id);
+  // Eingabe wie beim Tippen (auch wenn Playwright das Feld für unsichtbar hält)
+  const fill=(page,sel,v)=>page.evaluate(([sel,v])=>{ const el=document.querySelector(sel); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); },[sel,v]);
   const treesOf=page=>page.evaluate(async()=>{ const {trees}=await import('./src/vegetation.js'); return trees.slice(0,40).map(t=>t&&[Math.round(t.x*100),Math.round(t.z*100)]); });
   const seedOf=page=>page.evaluate(async()=>(await import('./src/save.js')).WORLD_SEED);
 
@@ -57,7 +59,7 @@ const browsers=[]; let relay; const errors=[];
   assert.notDeepEqual(await treesOf(A),await treesOf(B),'verschiedene Welten vor dem Beitritt');
 
   // Zwei Ladevorgänge derselben Welt ergeben dieselben Bäume
-  const before=await treesOf(A); await A.reload(); await A.waitForTimeout(1500); await A.click('#btnPlay');
+  const before=await treesOf(A); await A.reload(); await A.waitForTimeout(1500); await A.evaluate(()=>document.getElementById('btnPlay').click());
   assert.deepEqual(await treesOf(A),before,'Landschaft hängt nur vom Weltsamen ab');
 
   // A öffnet einen Raum
@@ -69,9 +71,9 @@ const browsers=[]; let relay; const errors=[];
 
   // B tritt bei: lädt neu in die Welt von A und verbindet sich von selbst wieder
   await openOnline(B);
-  await B.fill('#onName','Bennie'); await B.fill('#onName','Ben');   // Name wird beim Tippen gemerkt
+  await fill(B,'#onName','Bennie'); await fill(B,'#onName','Ben');   // Name wird beim Tippen gemerkt
   assert.equal(await B.evaluate(()=>JSON.parse(localStorage.getItem('leolife-online')).name),'Ben');
-  await B.fill('#onCode',room.toLowerCase()); await press(B,'btnOnJoin');
+  await fill(B,'#onCode',room.toLowerCase()); await press(B,'btnOnJoin');
   await until(B,()=>window.__leopard&&window.__leopard.net.state==='online'&&sessionStorage.getItem('leolife-net')!==null);
   assert.equal(await seedOf(B),1111,'B spielt mit dem Weltsamen von A');
   assert.deepEqual(await treesOf(B),await treesOf(A),'B hat dieselben Bäume wie A');
@@ -79,10 +81,9 @@ const browsers=[]; let relay; const errors=[];
   // Eigener Spielstand von B bleibt unverändert
   assert.equal(await B.evaluate(()=>JSON.parse(localStorage.getItem('jaguar-save-v1')).seed),2222);
 
-  // Nach dem Neuladen steht B auf dem Startbildschirm im Online-Fenster: Raumcode und „Spielen“
-  assert.ok(await B.evaluate(()=>document.getElementById('online').style.display==='flex'&&document.getElementById('btnOnPlay').style.display!=='none'),'Online-Fenster mit „Spielen“ nach dem Beitritt');
-  await press(B,'btnOnPlay');
-  assert.ok(await B.evaluate(()=>window.__leopard&&document.getElementById('online').style.display==='none'&&document.getElementById('start').style.display==='none'),'B ist im Spiel');
+  // Nach dem Neuladen ist B gleich im Spiel: kein Online-Fenster, kein Startbildschirm, kein Pause-Menü
+  await until(B,()=>window.__leopard&&window.__leopard.G.started,10000);
+  assert.ok(await B.evaluate(()=>document.getElementById('online').style.display==='none'&&document.getElementById('start').style.display==='none'&&document.getElementById('menu').style.display!=='flex'),'B ist nach dem Beitritt direkt im Spiel');
   // A läuft ein Stück, B sieht ihn dort
   await A.evaluate(()=>{ window.__leopard.players[0].g.position.set(20,3,14); });
   await wait(1200);

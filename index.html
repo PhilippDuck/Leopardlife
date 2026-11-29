@@ -99,7 +99,7 @@
   #settings .card{width:min(520px,94vw)} #settings button{display:block;width:100%;margin-top:7px;padding:9px 12px;font-size:13.5px}
   .onrow{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:8px;margin:6px 0;font-size:13px;color:var(--mut)}
   #online input{background:#1c2418;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:8px;font-size:14px;min-width:0}
-  .onjoin{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px} #onCode{text-transform:uppercase;letter-spacing:3px}
+  .onjoin{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px} #onCode,#onHostCode{text-transform:uppercase;letter-spacing:3px}
   .onroom{font-size:40px;font-weight:bold;letter-spacing:8px;text-align:center;color:var(--gold);margin:4px 0}
   .setrow{display:grid;grid-template-columns:1fr 1fr;gap:8px} #btnRestart{background:#5a2a22!important;color:#ffd9d0!important}
   #ctxHint{position:fixed;left:50%;top:calc(50% + 64px);transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:#f4f1e8;text-shadow:none;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.45);font-weight:bold;font-size:14px;display:none;pointer-events:none;white-space:nowrap}
@@ -463,8 +463,12 @@ body.quad .ph{--rad:92px}
   <div id="onSetup">
     <label class="onrow">Dein Name<input id="onName" maxlength="24" autocomplete="off"></label>
     <div id="onHostSetup" style="margin-top:10px">
-      <label class="onrow">Dein Raumcode · bleibt auf diesem Gerät gespeichert<input id="onHostCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <div class="onjoin"><button id="btnOnNewHostCode" class="sec">Neuer Code</button><button id="btnOnHost">Raum öffnen</button></div>
+      <div class="onjoin"><button id="btnOnHost">Raum öffnen</button><button id="btnOnEditCode" class="sec">Code ändern</button></div>
+      <div id="onHostEdit" style="display:none">
+        <label class="onrow">Dein Raumcode<input id="onHostCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <p style="font-size:12px;color:var(--mut);margin:0 0 4px">Der Code bleibt auf diesem Gerät gespeichert und wird beim nächsten Mal wieder genommen.</p>
+        <button id="btnOnNewHostCode" class="sec" style="width:100%">Zufälliger neuer Code</button>
+      </div>
     </div>
     <p id="onHostLocked" style="display:none;font-size:12px;color:var(--mut);margin:10px 0">Einen Raum kannst du öffnen, sobald dein Spiel läuft. Beitreten geht schon jetzt.</p>
     <div class="onjoin"><input id="onCode" placeholder="Raumcode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btnOnJoin" class="sec">Beitreten</button></div>
