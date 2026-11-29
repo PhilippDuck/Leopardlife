@@ -150,7 +150,7 @@ function onMessage(m){
       net.ping=null; net.pingAt=0; net.pingSendAt=0; net.pingSamples=[];
       if(guest&&NET_WORLD) setSession({world:NET_WORLD,room:m.room,rejoin:true});
       net.profAt=0; status(''); renderOnline();
-      if(guest) closeOnline();
+      if(guest) enterGame();
       toast(guest?'Online im Raum '+m.room+' – '+[...net.peers.values()].map(p=>p.name).join(', '):'Raum '+m.room+' ist offen. Gib den Code an deine Mitspieler weiter.','#9be07f');
       return;
     }
@@ -299,7 +299,9 @@ function renderOnline(){
   $('onLive').style.display=on?'':'none';
   const hostReady=!!G.started, hostInput=/** @type {HTMLInputElement} */($('onHostCode')), last=lastRoomCode();
   $('onHostSetup').style.display=hostReady?'':'none'; $('onHostLocked').style.display=hostReady?'none':'';
-  $('btnOnHost').disabled=!hostReady||!validRoomCode(hostInput.value); $('btnOnNewHostCode').disabled=!hostReady;
+  const hostCode=validRoomCode(hostInput.value)?hostInput.value.toUpperCase():'';
+  $('btnOnHost').disabled=!hostReady||!hostCode; $('btnOnHost').textContent=hostCode?'Raum '+hostCode+' öffnen':'Raum öffnen';
+  $('onHostEdit').style.display=editCode?'':'none'; $('btnOnEditCode').textContent=editCode?'Fertig':'Code ändern';
   $('btnOnQuick').style.display=last?'':'none'; $('btnOnQuick').textContent=last?'Letzten Raum '+last+' betreten':'Letzten Raum betreten';
   if(on){
     $('onRoom').textContent=net.room;
@@ -313,6 +315,8 @@ function renderOnline(){
 }
 /** Von wo das Fenster geöffnet wurde: Pause-Menü oder Startbildschirm (der bleibt dann unsichtbar darunter) */
 let onFromStart=false;
+/** Eingabe für den eigenen Raumcode aufgeklappt; sonst wird einfach der gespeicherte Code genommen */
+let editCode=false;
 function openOnline(){
   const c=onlineCfg();
   /** @type {HTMLInputElement} */($('onUrl')).value=c.url; /** @type {HTMLInputElement} */($('onKey')).value=c.key;
@@ -321,7 +325,7 @@ function openOnline(){
   /** @type {HTMLInputElement} */($('onName')).value=c.name;
   /** @type {HTMLInputElement} */($('onHostCode')).value=G.started?ownHostCode():'';
   /** @type {HTMLInputElement} */($('onCode')).value=lastRoomCode();
-  onFromStart=!G.started;
+  onFromStart=!G.started; editCode=false;
   if(onFromStart) $('start').classList.add('under'); else $('menu').style.display='none';
   renderOnline(); $('online').style.display='flex';
 }
@@ -331,6 +335,13 @@ function closeOnline(){
   $('menu').style.display='flex'; G.menuT=performance.now();
 }
 const onlineOpen=()=>$('online').style.display==='flex';
+/** Gast ist im Raum: Fenster zu und gleich weiterspielen, nicht zurück ins Pause-Menü oder auf den Startbildschirm.
+ *  Beim stillen Neuverbinden (Fenster zu) passiert nichts. */
+function enterGame(){
+  if(!onlineOpen()) return;
+  closeOnline();
+  $(G.started?'btnResume':'btnPlay').click();
+}
 $('btnOnline').onclick=openOnline; $('btnStartOnline').onclick=openOnline; $('btnOnBack').onclick=closeOnline;
 // Vom Startbildschirm aus: Raum ist offen bzw. beigetreten, jetzt ins Spiel (wie der Knopf „Spielen“ dort)
 $('btnOnPlay').onclick=()=>{ closeOnline(); $('btnPlay').click(); };
@@ -341,6 +352,7 @@ $('onHostCode').addEventListener('input',()=>{
   if(validRoomCode(el.value)) writeRoomCode(HOST_ROOM_KEY,el.value);
   renderOnline();
 });
+$('btnOnEditCode').onclick=()=>{ editCode=!editCode; renderOnline(); if(editCode) /** @type {HTMLInputElement} */($('onHostCode')).focus(); };
 $('btnOnNewHostCode').onclick=()=>{ const code=randomRoomCode(); /** @type {HTMLInputElement} */($('onHostCode')).value=code; writeRoomCode(HOST_ROOM_KEY,code); status('Dein neuer Raumcode ist gespeichert.'); renderOnline(); };
 $('btnOnHost').onclick=()=>connect({create:true,room:/** @type {HTMLInputElement} */($('onHostCode')).value});
 $('btnOnJoin').onclick=()=>connect({room:/** @type {HTMLInputElement} */($('onCode')).value.trim()});
