@@ -11,7 +11,7 @@ import { shoreDist } from './reeds.js';
 import { modelGeometry } from './meshmodel.js';
 import { seeded } from './noise.js';
 import { claimSpot } from './spots.js';
-import { WORLD_SEED } from './save.js';
+import { REG_ID, WORLD_SEED } from './save.js';
 import { CHUNK } from './chunks.js';
 import { players } from './player.js';
 import { followers } from './cubfollow.js';
@@ -139,10 +139,11 @@ function cellProps(x0,z0,rng,skip,kop,owner){
   // Büsche und Unterholz (zuletzt, damit die Plätze der übrigen Objekte gleich bleiben): Laub- und Blühbüsche und
   // Unterholz im Grünen, Grasbüschel eher im Trockenen
   const wet=(n,chance,maxDry,fn)=>{ for(let i=0;i<n;i++){ const p=at(), r=rng(); if(r<chance&&dryness(p.x,p.z)<=maxDry&&free(p.x,p.z,2)) fn(p); } };
-  wet(2,0.45,0.55,p=>put('roundbush',p,0.75+rng()*0.5,{y:H(p.x,p.z)-0.08,c:propHsl(0.2+rng()*0.08,0.15+rng()*0.2,0.85+rng()*0.15)}));
-  wet(1,0.25,0.5,p=>put('flowerbush',p,0.75+rng()*0.4,{y:H(p.x,p.z)-0.06}));
-  wet(1,0.4,0.45,p=>{ const n=1+Math.floor(rng()*3); for(let j=0;j<n;j++){ const q={x:p.x+(rng()-0.5)*5,z:p.z+(rng()-0.5)*5}; if(free(q.x,q.z,1.5)) put('undergrowth',q,0.8+rng()*0.6,{y:H(q.x,q.z)-0.05,c:propHsl(0.25+rng()*0.1,0.1+rng()*0.2,0.85+rng()*0.15)}); } });
-  tries(1,0.45,0.25,p=>{ const n=2+Math.floor(rng()*4); for(let j=0;j<n;j++){ const q={x:p.x+(rng()-0.5)*6,z:p.z+(rng()-0.5)*6}; if(free(q.x,q.z,1.5)) put('grasstuft',q,0.7+rng()*0.6,{y:H(q.x,q.z)-0.05,c:propHsl(0.1+rng()*0.04,0.1+rng()*0.2,0.85+rng()*0.15)}); } });
+  const savanna=REG_ID==='savanne';
+  wet(savanna?3:2,savanna?0.5:0.45,savanna?0.62:0.55,p=>put('roundbush',p,0.75+rng()*0.5,{y:H(p.x,p.z)-0.08,c:propHsl(0.2+rng()*0.08,0.15+rng()*0.2,0.85+rng()*0.15)}));
+  wet(savanna?2:1,savanna?0.32:0.25,savanna?0.58:0.5,p=>put('flowerbush',p,0.75+rng()*0.4,{y:H(p.x,p.z)-0.06}));
+  wet(savanna?3:1,savanna?0.5:0.4,savanna?0.55:0.45,p=>{ const n=1+Math.floor(rng()*3); for(let j=0;j<n;j++){ const q={x:p.x+(rng()-0.5)*5,z:p.z+(rng()-0.5)*5}; if(free(q.x,q.z,1.5)) put('undergrowth',q,0.8+rng()*0.6,{y:H(q.x,q.z)-0.05,c:propHsl(0.25+rng()*0.1,0.1+rng()*0.2,0.85+rng()*0.15)}); } });
+  tries(savanna?2:1,0.45,savanna?0.3:0.25,p=>{ const n=2+Math.floor(rng()*4); for(let j=0;j<n;j++){ const q={x:p.x+(rng()-0.5)*6,z:p.z+(rng()-0.5)*6}; if(free(q.x,q.z,1.5)) put('grasstuft',q,0.7+rng()*0.6,{y:H(q.x,q.z)-0.05,c:propHsl(0.1+rng()*0.04,0.1+rng()*0.2,0.85+rng()*0.15)}); } });
   return out;
 }
 
