@@ -67,12 +67,14 @@ import { updateNetCoop } from './netcoop.js';
 import { updateNetFamily } from './netfamily.js';
 import { mirror, updateNetWorld } from './networld.js';
 import { updateEnvSound } from './envsound.js';
+import { initializeBurrowHomes } from './burrows.js';
 onChunkFill(fillWater);
 onChunkFill(fillPlants);
 onChunkFill(fillKopje);
 onChunkFill(fillProps);
 onChunkFill(fillTrails);
 onChunkFill(fillRiver);
+initializeBurrowHomes();
 document.querySelectorAll('[data-app-version]').forEach(el=>{ el.textContent='Version '+APP_VERSION; });
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 if(typeof THREE==='undefined'){ document.body.classList.remove('boot'); $('err').textContent='Three.js konnte nicht geladen werden. Bitte Seite neu laden.'; $('btnPlay').disabled=true; throw new Error('three.js fehlt'); }
