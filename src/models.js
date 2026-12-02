@@ -3,6 +3,8 @@ import { blobs } from './quality.js';
 import { rnd } from './util.js';
 import { buildLeopard } from './leopard.js';
 import { buildHoofed } from './hoofed.js';
+import { WART } from './warzenschweinrig.js';
+import { prepareRig, rigFigure } from './rig.js';
 
 /* ---------- Tiermodelle ---------- */
 const matCache={}; const M=c=>matCache[c]||(matCache[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -18,6 +20,29 @@ function furName(v){ if(!v) return 'gewöhnlich'; if(v.albino) return 'Albino (w
   return (v.l<0.93?'dunkel':v.l>1.09?'hell':'mittel')+(v.sn>1.25?', dicht gefleckt':v.sn<0.8?', wenig Flecken':''); }
 const shadowGeo=new THREE.CircleGeometry(1,12); shadowGeo.rotateX(-Math.PI/2);
 const shadowMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22,depthWrite:false});
+const WART_MODEL=prepareRig(WART);
+function warthogMaterial(M,fur){
+  const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const l=fur?cl(1+(fur.l-1)*1.2,0.6,1.3):1, s=fur?cl(1+(fur.s-1)*1.6,0.6,1.3):1, alb=fur&&fur.albino?1:0, mel=fur&&fur.melan?1:0;
+  const key=[l,s].map(x=>x.toFixed(2)).join()+','+alb+mel;
+  if(M.mats[key]) return M.mats[key];
+  const m=new THREE.MeshLambertMaterial({map:M.tex,skinning:true}), u=new THREE.Vector4(l,s,alb,mel);
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.uWartFur={value:u};
+    sh.fragmentShader='uniform vec4 uWartFur;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+      '#ifdef USE_MAP\n vec4 texelColor=texture2D(map,vUv); texelColor=mapTexelToLinear(texelColor);\n'+
+      ' float lum=dot(texelColor.rgb,vec3(0.299,0.587,0.114)); vec3 c=mix(vec3(lum),texelColor.rgb,uWartFur.y)*uWartFur.x;\n'+
+      ' c=mix(c,vec3(0.88,0.85,0.79)*(0.6+0.8*lum),uWartFur.z); c=mix(c,c*0.35,uWartFur.w); diffuseColor.rgb*=c;\n#endif');
+  };
+  m.customProgramCacheKey=()=>'wartFur';
+  return M.mats[key]=m;
+}
+function buildWarthog(fur){
+  const g=rigFigure(WART_MODEL,warthogMaterial(WART_MODEL,fur),0.015,2.75);
+  const sh=new THREE.Mesh(shadowGeo,shadowMat); sh.scale.set(0.48,1,0.82); sh.position.y=0.03; g.add(sh); blobs.push(sh); g.userData.blob=sh;
+  g.userData.warthog=true;
+  return g;
+}
 function box(w,h,d,c,x,y,z,parent){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c)); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m; }
 /* Leistung: Alle starren Teile eines Tiers (Rumpf, Kopf, Flecken, Ohren …) werden zu einem einzigen Modell verschmolzen.
    Beweglich bleiben nur Beine und Schwanz. Statt 20–40 Zeichenaufträgen pro Tier sind es so etwa sechs. */
@@ -54,6 +79,7 @@ function leopardQuad(o,v){
 function buildQuad(o,v){
   if(o.leo) return leopardQuad(o,v);
   if(o.hoof) return buildHoofed(o.hoof,v,blobs,shadowGeo,shadowMat);   // Huftiere: Meshy-Modelle (hoofed.js)
+  if(o.warthog) return buildWarthog(v);   // Warzenschwein: texturiertes Meshy-Modell mit Vierbeiner-Rig
   if(v){ o=Object.assign({},o); ['col','col2','mane','stripe','tailTip'].forEach(k=>{ if(o[k]!==undefined) o[k]=furColor(o[k],v); }); }
   const eyeC=v&&v.albino?0xc8506a:0x111111, noseC=v&&v.albino?0xd9a0a8:0x222222;
   // o: col, col2, len, hgt, wid, leg, head, ears, horns, tail, mane, spots, snout

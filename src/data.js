@@ -48,7 +48,7 @@ export const SPECIES=[
  {id:'maus',n:'Maus',size:0.2,hp:4,spd:5,xp:5,sense:9,ring:[6,80],count:12,m:{col:0x9a8f84,col2:0xb5aa9f,ears:0.2,tail:0.9,len:1.1}},
  {id:'hase',n:'Hase',size:0.32,hp:10,spd:9,xp:12,sense:15,ring:[15,120],count:12,m:{col:0xb99772,col2:0xd6bfa0,ears:0.55,len:1.1,leg:0.45}},
  {id:'capy',n:'Wasserschwein',size:0.55,hp:32,spd:7,xp:32,sense:16,ring:[40,140],count:8,young:3,m:{col:0x8a633f,col2:0x76532f,len:1.5,hgt:0.7,wid:0.65,leg:0.4,ears:0.1}},
- {id:'wart',n:'Warzenschwein',size:0.62,hp:45,spd:9.5,xp:50,sense:17,ring:[50,200],count:5,young:3,burrow:1,m:{col:0x6e6258,col2:0x4e443c,len:1.3,hgt:0.6,wid:0.5,leg:0.4,head:0.5,ears:0.12,tusks:1,tail:0.45,tailTip:0x2a2420}},
+ {id:'wart',n:'Warzenschwein',size:0.62,hp:45,spd:9.5,xp:50,sense:17,ring:[50,200],count:5,young:3,burrow:1,m:{warthog:1,col:0x6e6258,col2:0x4e443c,len:1.3,hgt:0.6,wid:0.5,leg:0.4,head:0.5,ears:0.12,tusks:1,tail:0.45,tailTip:0x2a2420}},
  {id:'erdf',n:'Erdferkel',size:0.7,hp:55,spd:7,xp:65,sense:13,ring:[40,210],count:3,young:1,termite:1,m:{col:0xa08672,col2:0x8a6f5c,len:1.45,hgt:0.62,wid:0.5,leg:0.42,head:0.36,ears:0.42,snout:1,tail:0.75,tailTip:0x8f7563}},
  {id:'pango',n:'Schuppentier',size:0.45,hp:28,spd:3.2,xp:60,sense:9,ring:[40,210],count:3,termite:1,roll:1,m:{col:0x7d6346,col2:0x5f4a33,len:1.4,hgt:0.42,wid:0.44,leg:0.24,head:0.3,ears:0.04,tail:1.0,tailTip:0x5f4a33,spots:1,ball:0x6f5639}},
  {id:'baboon',n:'Pavian',size:0.72,hp:42,spd:9,xp:48,sense:26,ring:[60,195],count:6,young:4,fight:1,dmg:7,guard:1,baboon:1,troop:[5,7],m:{col:0x7a6a4c,col2:0x54473a,mane:0x9c9070}},
