@@ -4,6 +4,8 @@ import { moveAnimal } from './ai.js';
 import { animals } from './animals.js';
 import { dayF } from './daynight.js';
 import { scene } from './engine.js';
+import { WART_BURROW } from './burrowmodel.js';
+import { modelGeometry } from './meshmodel.js';
 import { players } from './player.js';
 import { H, PONDS, pondAt } from './terrain.js';
 import { rnd } from './util.js';
@@ -12,16 +14,22 @@ import { WORLD_SEED } from './save.js';
 
 const BURROW_N=7, FLEE_R=45, ENTER_R=1.1;
 const BURROWS=[];
-const moundMat=new THREE.MeshLambertMaterial({color:0x8a6a48}), holeMat=new THREE.MeshBasicMaterial({color:0x1a120c});
-const moundGeo=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2), holeGeo=new THREE.CircleGeometry(0.42,12);
+const burrowBaseGeo=modelGeometry(WART_BURROW.wood), burrowMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const BURROW_ENTRY=1.0;
 /** Lage der Baue aus dem Weltsamen (im Online-Spiel auf allen Geräten gleich) */
 const burrowR=seeded((WORLD_SEED^0x62757272)>>>0);
 function addBurrow(x,z){
-  const y=H(x,z), ry=burrowR()*6.283, g=new THREE.Group();
-  const m=new THREE.Mesh(moundGeo,moundMat); m.scale.set(1.5,0.32,1.2); m.receiveShadow=true; g.add(m);
-  const hole=new THREE.Mesh(holeGeo,holeMat); hole.position.set(0,0.14,1.05); hole.rotation.x=-0.35; g.add(hole);   // Eingang an der Vorderseite
+  const y=H(x,z), ry=burrowR()*6.283, g=new THREE.Group(), geo=burrowBaseGeo.clone(), pos=geo.attributes.position;
+  // Die Unterkante wird an die örtliche Geländehöhe angepasst, damit der Bau auch am Hang nicht auf einer Platte steht.
+  const c=Math.cos(ry), s=Math.sin(ry);
+  for(let i=0;i<pos.count;i++){
+    const lx=pos.getX(i), lz=pos.getZ(i), wx=x+lx*c+lz*s, wz=z-lx*s+lz*c;
+    pos.setY(i,pos.getY(i)+Math.max(-0.4,Math.min(0.4,H(wx,wz)-y)));
+  }
+  geo.computeVertexNormals();
+  const mound=new THREE.Mesh(geo,burrowMat); mound.castShadow=true; mound.receiveShadow=true; g.add(mound);
   g.position.set(x,y-0.05,z); g.rotation.y=ry; scene.add(g);
-  BURROWS.push({x:x+Math.sin(ry)*1.3,z:z+Math.cos(ry)*1.3,g});   // Eingangspunkt
+  BURROWS.push({x:x+Math.sin(ry)*BURROW_ENTRY,z:z+Math.cos(ry)*BURROW_ENTRY,g});   // Punkt vor dem Eingang
 }
 for(let i=0,t=0;BURROWS.length<BURROW_N&&t<200;t++){
   const r=55+burrowR()*140, an=burrowR()*6.283, x=Math.cos(an)*r, z=Math.sin(an)*r;
