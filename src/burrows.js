@@ -44,6 +44,14 @@ function homeOf(a){
   let best=null,bd=1e9; for(const b of BURROWS){ const d=Math.hypot(b.x-a.x,b.z-a.z); if(d<bd){ bd=d; best=b; } }
   a.home=best; return best;
 }
+/** Wählt für ein neues Tier den am wenigsten belegten Bau. */
+function assignHome(a){
+  if(a.home&&BURROWS.includes(a.home)) return a.home;
+  let best=null, count=Infinity;
+  for(const b of BURROWS){ const n=animals.filter(o=>o!==a&&!o.dead&&o.sp.burrow&&o.home===b).length;
+    if(n<count){ best=b; count=n; } }
+  a.home=best; return best;
+}
 const night=()=>dayF<0.22;
 /** Ist es draußen ruhig genug? Schleichende Leoparden fallen erst aus der Nähe auf. */
 function calmAt(b){
@@ -75,9 +83,11 @@ function burrowSeek(a,dt){
   if(a.world) return false;   // Baue gibt es nur im eigenen Gebiet
   const mom=a.juv&&a.mom&&!a.mom.dead?a.mom:null;
   let b=null, fast=true;
+  if(!a.home) assignHome(a);
   if(mom&&mom.burrowed) b=mom.burrowed;
   else if(a.state==='flee'){ const h=homeOf(a); if(h&&Math.hypot(h.x-a.x,h.z-a.z)<FLEE_R) b=h; }
   else if(a.state==='wander'&&night()&&!mom){ const h=homeOf(a); if(h&&Math.hypot(h.x-a.x,h.z-a.z)<FLEE_R*2){ b=h; fast=false; } }
+  if(!b&&a.state==='wander'&&!mom&&a.home&&Math.hypot(a.home.x-a.x,a.home.z-a.z)>32) b=a.home;
   const tail=a.g.userData.tail; if(tail) tail.rotation.x=b&&fast||a.state==='flee'?1.45:0.5;   // auf der Flucht steht der Schwanz senkrecht
   if(!b) return false;
   const dx=b.x-a.x, dz=b.z-a.z, d=Math.hypot(dx,dz);
@@ -88,4 +98,4 @@ function burrowSeek(a,dt){
   return true;
 }
 
-export { BURROWS, burrowSeek, burrowWait };
+export { BURROWS, assignHome, burrowSeek, burrowWait };

@@ -10,7 +10,7 @@ import { kidOf } from './cubfollow.js';
 import { canPair, ensureKin, pairRemote } from './kinship.js';
 import { doSleep } from './daynight.js';
 import { net, netSend, onNet, ownName, remotes } from './net.js';
-import { players } from './player.js';
+import { P, players } from './player.js';
 import { NET_GUEST, S } from './save.js';
 import { G } from './state.js';
 import { toast } from './ui.js';
@@ -22,7 +22,7 @@ let bitingMate=null;
 const onlineBite=document.getElementById('onlineBite');
 document.getElementById('onlineBiteTap').addEventListener('click',()=>{
   const p=players[0], q=bitingMate;
-  if(p&&q&&netMates.onAssist){ netMates.onAssist(p,q); document.getElementById('onlineBiteRounds').textContent='Gemeinsamer Angriff!'; }
+  if(p&&q&&Math.hypot(q.x-p.x,q.z-p.z)<4.5&&netMates.onAssist){ netMates.onAssist(p,q); document.getElementById('onlineBiteRounds').textContent='Gemeinsamer Angriff!'; }
 });
 const online=()=>net.state==='online'&&net.peers.size>0;
 netMates.list=()=>mateList;
@@ -60,8 +60,8 @@ function updateNetCoop(dt){
   }
   for(const k of [...mates.keys()]) if(!remotes.has(k)) mates.delete(k);
   mateList=out;
-  bitingMate=out.find(q=>q.biting&&!q.dead)||null;
-  if(onlineBite){ onlineBite.style.display=bitingMate?'block':'none'; if(bitingMate) document.getElementById('onlineBiteHint').textContent=bitingMate.name+' beißt fest!'; else document.getElementById('onlineBiteRounds').textContent='Hilf mit einem Angriff.'; }
+  bitingMate=out.find(q=>q.biting&&!q.dead&&!P.dead&&Math.hypot(q.x-P.x,q.z-P.z)<4.5)||null;
+  if(onlineBite){ onlineBite.style.display=bitingMate?'block':'none'; if(bitingMate){ document.getElementById('onlineBiteHint').textContent=bitingMate.name+' beißt fest!'; document.getElementById('onlineBiteRounds').textContent='RT / Ⓐ (oder Leertaste) zum Mitbeißen.'; } else document.getElementById('onlineBiteRounds').textContent='Hilf mit einem Angriff.'; }
 }
 /** Ein anderes Gerät ruft (markiert): sein Leopard ist für einige Sekunden markiert */
 onNet('call',m=>{ const q=mates.get(m.from+':'+m.pn); if(!q) return; q.pingT=6; snd.click(); toast(q.name+' ruft dich – folge der Markierung.','#ffd27a'); });

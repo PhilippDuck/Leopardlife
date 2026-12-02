@@ -111,7 +111,9 @@ function biteUi(p){
   const k=p!==P||padUI()?'RT / Ⓐ':touchUI()?'tippen':'Leertaste / Klick';
   const tap=hEl(p,'biteTap');
   tap.style.display=touchUI()?'block':'none';
-  hEl(p,'biteHint').textContent=(fights(b.a)?'Es wehrt sich! ':'Festgebissen! ')+'In der Mitte drücken ('+k+')'+(b.help?' · Koop +'+Math.round(b.help*100)+'%':players.length>1?' · Mitspieler: nah heran und angreifen':'');
+  const nearby=players.some(o=>o!==p&&!o.dead&&Math.hypot(o.x-b.a.x,o.z-b.a.z)<b.a.rad+3)||netMates.list().some(o=>o.biting&&!o.dead&&Math.hypot(o.x-p.x,o.z-p.z)<4.5);
+  const help=nearby?' · Mitspieler: RT / Ⓐ (Leertaste) zum Mitbeißen':b.help?' · Koop +'+Math.round(b.help*100)+'%':'';
+  hEl(p,'biteHint').textContent=(fights(b.a)?'Es wehrt sich! ':'Festgebissen! ')+'In der Mitte drücken ('+k+')'+help;
 }
 /** Touch-Zugebissknopf: übernimmt den aktiven Festbiss des Spielers. */
 $('biteTap').addEventListener('click',()=>{ const p=players.find(q=>q.bite); if(p) biteHit(p); });
