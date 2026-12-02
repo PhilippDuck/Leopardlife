@@ -97,7 +97,7 @@ els.btnMusic.onclick(); run(60); els.btnMusic.onclick(); run(60);
 console.log('audio nodes created',ACs&&ACs.count());
 // Klettern-Test
 { const S0=T.S(); S0.b.climb=1; if(T.dead()) T.respawn(); if(els.menu.style.display==='flex') els.btnResume.onclick();
-  const tr=globalThis.__trees; let ok=0;
+  const tr=globalThis.__trees.filter(Boolean); let ok=0;
   for(const ti of [0,5,tr.length-1]){ const t=tr[ti]; T.P.x=t.x+1.2; T.P.z=t.z+0.8; T.P.tree=null; run(2); key('KeyE'); run(60);
     console.log('climb tree',ti,'perch y',t.perch[1].toFixed(1),'height gained',(T.P.camY-T.P.y).toFixed(1),'safe',T.P.safe); if(T.P.camY-T.P.y>2) ok++; key('KeyE'); run(40); }
   console.log('climbs ok',ok,'of 3'); }
