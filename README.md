@@ -45,8 +45,8 @@ Kein Build-Schritt: Der Browser lädt die Dateien direkt. three.js (r128, MIT-Li
 | Datei | Zweck |
 |---|---|
 | `index.html` | Seite, Stile und Oberfläche |
-| `src/acaciamodel.js` | Low-Poly-Modell der Schirmakazie (mit Meshy erzeugt, von `tools/meshy-model.cjs` umgewandelt; nicht von Hand ändern) |
-| `src/baobabmodel.js`, `src/deadtreemodel.js` | Low-Poly-Modelle von Affenbrotbaum und totem Baum (ebenso erzeugt) |
+| `src/acaciamodel.js`, `src/baobabmodel.js` | Nicht mehr verwendete Low-Poly-Baummodelle |
+| `src/deadtreemodel.js` | Low-Poly-Modell des toten Baums (mit Meshy erzeugt; nicht von Hand ändern) |
 | `src/bushmodel.js`, `src/drybushmodel.js`, `src/rockmodel.js` | Low-Poly-Modelle von grünem Busch, vertrocknetem Busch und Stein (`--single`: Helligkeit je Dreieck, Farbton aus dem Spiel) |
 | `src/termitemodel.js`, `src/euphorbiamodel.js`, `src/acaciabushmodel.js`, `src/aloemodel.js`, `src/rockpilemodel.js`, `src/bonesmodel.js`, `src/thornmodel.js` | Low-Poly-Modelle der Landschaftsobjekte (mit `--colors` erzeugt: Farbe je Dreieck) |
 | `src/actions.js` | Aktionen des Leoparden: Sprung, Klettern, Brüllen, Treffer austeilen und einstecken, Tod und Neubeginn |
@@ -111,7 +111,7 @@ Kein Build-Schritt: Der Browser lädt die Dateien direkt. three.js (r128, MIT-Li
 | `src/tracks.js` | Spuren und Fährten der Tiere |
 | `src/ui.js` | Meldungen (mit Warteschlange) und schwebende Texte |
 | `src/util.js` | Kleine Hilfsfunktionen ohne Spielzustand |
-| `src/vegetation.js` | Pflanzen: Bäume (mit Ausblenden vor der Kamera; Schirmakazie, Affenbrotbaum und toter Baum als Low-Poly-Modelle), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck und die Felsen am Bau |
+| `src/vegetation.js` | Pflanzen: Bäume (mit Ausblenden vor der Kamera; Wald-, Zwillings- und tote Bäume als Low-Poly-Modelle), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck und die Felsen am Bau |
 | `src/weather.js` | Wetter: Regen und Gewitter |
 | `vendor/three.min.js` | three.js r128 |
 | `sw.js` | Service Worker für Installation und Offline-Betrieb |

@@ -8,15 +8,10 @@ import { GLSL_DRY, GLSL_H, GLSL_PONDMASK, H, PONDS, WORLD, addCol, addSight, dry
 import { rnd } from './util.js';
 import { P } from './player.js';
 import { kopjeNear } from './kopjesites.js';
-import { ACACIA } from './acaciamodel.js';
 import { DEADTREE } from './deadtreemodel.js';
 import { JUNGLE } from './junglemodel.js';
-import { JUNGLE_WIDE } from './junglewidemodel.js';
 import { JUNGLE_TWIN } from './jungletwinmodel.js';
 import { JUNGLE_GIANT } from './junglegiantmodel.js';
-import { ACACIA_TALL } from './acaciatallmodel.js';
-import { ACACIA_WIDE } from './acaciawidemodel.js';
-import { ACACIA_LEAN } from './acacialeanmodel.js';
 import { modelGeometry } from './meshmodel.js';
 import { BUSH } from './bushmodel.js';
 import { DRYBUSH } from './drybushmodel.js';
@@ -25,16 +20,13 @@ import { reedMesh, reedPatches, reedSpots } from './reeds.js';
 import { addWaterPlants } from './waterplants.js';
 import { claimSpot, spotFree, takeSpot } from './spots.js';
 
-/* Bäume: aus mehreren Teilen (Stamm, Äste, Wurzeln, Laubballen). Arten: Urwaldbaum, Urwaldriese, Schirmakazie, toter Baum, Palme am Wasser.
+/* Bäume: aus mehreren Teilen (Stamm, Äste, Wurzeln, Laubballen). Arten: Waldbaum, Riesenbaum und toter Baum.
    Werden ausgeblendet, wenn ihre Krone zwischen Kamera und Leopard steht.
-   Jedes Teil hat eine Sorte (kind): 'wood' und 'leaf' sind Zylinder und Laubballen (nur noch die Palme). Urwaldbaum, Schirmakazie,
-   Affenbrotbaum und toter Baum sind fertige Low-Poly-Modelle (TREE_MODELS, Sorten <name>Wood und <name>Leaf). Je Sorte gibt es eigene Instanz-Modelle (treeKinds). */
+   Die Baumarten sind fertige Low-Poly-Modelle (TREE_MODELS, Sorten <name>Wood und <name>Leaf). Je Sorte gibt es eigene Instanz-Modelle (treeKinds). */
 /** Low-Poly-Baummodelle aus tools/meshy-model.cjs; der tote Baum hat kein Laub */
-const TREE_MODELS={jungle:JUNGLE,jungleWide:JUNGLE_WIDE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,acacia:ACACIA,acaciaTall:ACACIA_TALL,acaciaWide:ACACIA_WIDE,acaciaLean:ACACIA_LEAN,dead:DEADTREE};
-/** Schirmakazien-Sorten mit Anteil: klassisch, hoch und schlank, breit mit zwei Stämmen, schief vom Wind */
-const ACACIA_KINDS=[['acacia',0.4],['acaciaTall',0.2],['acaciaWide',0.25],['acaciaLean',0.15]];
-/** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, breite Wildfeige, Zwilling mit Lianen */
-const JUNGLE_KINDS=[['jungle',0.45],['jungleWide',0.25],['jungleTwin',0.3]];
+const TREE_MODELS={jungle:JUNGLE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,dead:DEADTREE};
+/** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, Zwilling mit Lianen */
+const JUNGLE_KINDS=[['jungle',0.6],['jungleTwin',0.4]];
 /** Sorte aus der Lage (fester Zufall ohne Zug aus random(), damit die übrige Bepflanzung gleich bleibt) */
 function pickKind(kinds,x,z){
   let u=Math.sin(x*12.9898+z*78.233)*43758.5453; u-=Math.floor(u);
@@ -46,7 +38,7 @@ const TREE_GAP=7;
 /** Steht schon ein Baum näher als d an x/z? */
 function treeNear(x,z,d){ return trees.some(t=>Math.hypot(t.x-x,t.z-z)<d); }
 const trees=[]; let woodMeshes=[], leafMeshes=[], leafGeoHi=null, leafGeoLo=null; const dirtyTree=new Set(); const leafTime={value:0};
-const _tm=new THREE.Matrix4(), _tb=new THREE.Matrix4(), _tq=new THREE.Quaternion(), _tv=new THREE.Vector3(), _UP=new THREE.Vector3(0,1,0);
+const _tm=new THREE.Matrix4(), _tb=new THREE.Matrix4(), _tv=new THREE.Vector3(), _UP=new THREE.Vector3(0,1,0);
 function setTree(i){
   const t=trees[i], f=t.f;
   _tb.makeScale(f,f,f); _tb.setPosition(t.x,t.y,t.z);
@@ -93,27 +85,9 @@ function modelTree(t,name,k,woodColor,leafColor,random){
 function makeTree(o,random=Math.random){
     const rnd=(min,max)=>min+random()*(max-min);
     const t={x:o.x,z:o.z,y:H(o.x,o.z),f:1,parts:[],cx:0,cz:0};
-    const wood=(a,b,r,c)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2], len=Math.hypot(dx,dy,dz)||0.01;
-      _tq.setFromUnitVectors(_UP,_tv.set(dx/len,dy/len,dz/len));
-      t.parts.push({kind:'wood',leaf:false,c,m:new THREE.Matrix4().compose(new THREE.Vector3(a[0],a[1],a[2]),_tq.clone(),new THREE.Vector3(r,len,r))}); };
-    const leaf=(p,sx,sy,sz,c,q)=>t.parts.push({kind:'leaf',leaf:true,c,m:new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1],p[2]),
-      q||new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(-0.25,0.25),random()*6.28,rnd(-0.25,0.25))),new THREE.Vector3(sx,sy,sz))});
-    if(o.palm){
-      // Palme: gebogener Stamm aus Segmenten, Wedel hängen nach unten
-      const k=rnd(0.85,1.2), a=random()*6.283, bark=hsl(0.09,0.28,rnd(0.38,0.46)); let p=[0,-0.2,0];
-      for(let s=0;s<6;s++){ const th=0.06+0.075*s, L=1.25*k, q=[p[0]+Math.cos(a)*Math.sin(th)*L,p[1]+Math.cos(th)*L,p[2]+Math.sin(a)*Math.sin(th)*L]; wood(p,q,(0.26-0.012*s)*k,bark); p=q; }
-      const hue=rnd(0.24,0.3);
-      for(let j=0;j<8;j++){ const yaw=j/8*6.283+rnd(-0.25,0.25), pit=rnd(0.22,0.55), d=1.55*k;
-        const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pit,yaw,0,'YXZ'));
-        leaf([p[0]+Math.sin(yaw)*Math.cos(pit)*d,p[1]-Math.sin(pit)*d+0.15*k,p[2]+Math.cos(yaw)*Math.cos(pit)*d],0.5*k,0.09*k,2.0*k,hsl(hue+rnd(-0.02,0.02),rnd(0.45,0.58),rnd(0.3,0.38)),q); }
-      leaf([p[0],p[1]-0.15*k,p[2]],0.45*k,0.35*k,0.45*k,hsl(0.08,0.45,0.28));
-      t.cx=p[0]; t.cz=p[2]; t.cy=p[1]; t.rx=2.6*k; t.ry=1.1*k; t.perch=[p[0],p[1]+0.25*k,p[2]]; t.tr=0.28*k;
-    } else if(o.sav&&random()<0.1){
+    if(o.sav&&random()<0.1){
       // Toter Baum: kahle, graue Äste; Liegeplatz in der Astgabel
       modelTree(t,'dead',rnd(0.8,1.25),hsl(0.08,0.07,rnd(0.46,0.56)),0,random);
-    } else if(o.sav){
-      // Schirmakazie (vier Sorten): flache, breite Laubschirme; Liegeplatz oben auf der Krone
-      modelTree(t,pickKind(ACACIA_KINDS,o.x,o.z),rnd(0.85,1.3),hsl(rnd(0.06,0.09),rnd(0.14,0.22),rnd(0.3,0.38)),hsl(rnd(0.19,0.25),rnd(0.3,0.4),rnd(0.3,0.37)),random);
     } else {
       // Urwaldbaum (vier Formen, selten ein Riese mit Brettwurzeln); Liegeplatz oben auf der Krone
       // Modelle sind 7,5–9 m hoch (Riese 14 m): etwa 10–13 m, der Riese 17–21 m, so groß wie die alten Urwaldbäume
@@ -129,7 +103,6 @@ function makeTree(o,random=Math.random){
     while(r<10||(r>110&&wr()<0.7)||pondAt(x,z,1.3)||kopjeNear(x,z,3)||(n++<40&&treeNear(x,z,TREE_GAP)));   // Abstand, damit Stämme nicht ineinander stehen
     trees.push(makeTree({x,z,sav:r>REG.savFrom},wr));
   }
-  PONDS.forEach(p=>{ const n=REG.palms[0]+Math.floor(wr()*(REG.palms[1]-REG.palms[0]+1)); for(let j=0;j<n;j++){ const a=wr()*6.283, d=p.r*wrnd(1.12,1.45); trees.push(makeTree({x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d,palm:true},wr)); } });
   PONDS.forEach(addWaterPlants);
   const N={}; trees.forEach(t=>{ const k=tileOf(t.x,t.z); t.parts.forEach(p=>{ const n=N[p.kind]||(N[p.kind]={}); p.k=k; p.i=n[p.k]=(n[p.k]||0); n[p.k]++; }); });
   const wg=new THREE.CylinderGeometry(0.7,1,1,7,1); wg.translate(0,0.5,0);

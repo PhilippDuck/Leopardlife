@@ -17,6 +17,28 @@ const BURROW_N=7, FLEE_R=45, ENTER_R=1.1;
 const BURROWS=[];
 const burrowBaseGeo=modelGeometry(WART_BURROW.wood), burrowMat=new THREE.MeshLambertMaterial({vertexColors:true});
 const BURROW_SCALE=1.15, BURROW_ENTRY=1.15;
+/** Flach auslaufende, aufgewühlte Erde um den Eingang */
+const soilMat=new THREE.MeshLambertMaterial({vertexColors:true});
+function makeSoilPatch(x,z,y){
+  const rings=5, sides=32, radius=6.5, vertices=[], colors=[], indices=[];
+  const inner=new THREE.Color(0x765638), outer=new THREE.Color(0x8c784d), tint=new THREE.Color();
+  for(let r=0;r<=rings;r++){
+    const f=r/rings, rr=radius*f;
+    for(let j=0;j<sides;j++){
+      const a=j/sides*Math.PI*2, wx=x+Math.cos(a)*rr, wz=z+Math.sin(a)*rr;
+      vertices.push(Math.cos(a)*rr,H(wx,wz)-y+0.075,Math.sin(a)*rr);
+      tint.copy(inner).lerp(outer,Math.min(1,f*0.8));
+      const shade=0.92+0.12*Math.sin(a*7+r*2.1);
+      colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
+      if(r>0){ const cur=r*sides+j, prev=(r-1)*sides+j, next=r*sides+(j+1)%sides, prevNext=(r-1)*sides+(j+1)%sides;
+        indices.push(prev,prevNext,cur,prevNext,next,cur); }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3)); geo.setIndex(indices); geo.computeVertexNormals();
+  const patch=new THREE.Mesh(geo,soilMat); patch.receiveShadow=true; return patch;
+}
 /** Lage der Baue aus dem Weltsamen (im Online-Spiel auf allen Geräten gleich) */
 const burrowR=seeded((WORLD_SEED^0x62757272)>>>0);
 function addBurrow(x,z){
@@ -28,6 +50,7 @@ function addBurrow(x,z){
     pos.setY(i,pos.getY(i)+Math.max(-0.4,Math.min(0.4,H(wx,wz)-y)));
   }
   geo.computeVertexNormals();
+  g.add(makeSoilPatch(x,z,y));
   const mound=new THREE.Mesh(geo,burrowMat); mound.scale.setScalar(BURROW_SCALE); mound.castShadow=true; mound.receiveShadow=true; g.add(mound);
   g.position.set(x,y-0.05,z); g.rotation.y=ry; scene.add(g);
   addGrassClearZone(x,z,1.65);
