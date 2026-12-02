@@ -8,7 +8,6 @@ import { PONDS } from './terrain.js';
 import { rnd } from './util.js';
 import { dropOrbs } from './effects.js';
 import { termiteReset } from './termitepose.js';
-import { assignHome } from './burrows.js';
 
 /* ---------- Tierarten ---------- */
 // ring: Abstand vom Zentrum. hunt: jagt Spieler unter dieser Stufe. fight: wehrt sich.
@@ -25,9 +24,8 @@ function placeAnimal(a){
   const sp=a.sp; let x,z,tries=0;
   do{ const r=rnd(sp.ring[0],sp.ring[1]), an=Math.random()*6.283; x=Math.cos(an)*r; z=Math.sin(an)*r; tries++; }
   while(tries<20 && Math.hypot(x-P.x,z-P.z)<45);
-  if(sp.burrow&&!a.juv){
-    const b=assignHome(a);
-    if(b){ const an=Math.random()*6.283, r=rnd(8,24); x=b.x+Math.cos(an)*r; z=b.z+Math.sin(an)*r; }
+  if(sp.burrow&&!a.juv&&a.home){
+    const an=Math.random()*6.283, r=rnd(8,24); x=a.home.x+Math.cos(an)*r; z=a.home.z+Math.sin(an)*r;
   }
   if(a.juv){ const mom=a.mom&&!a.mom.dead?a.mom:animals.find(o=>o.sp===sp&&!o.juv&&!o.dead);   // Junge bleiben bei ihrer Mutter
     if(mom){ if(mom!==a.mom){ if(a.mom&&a.mom.kids) a.mom.kids=a.mom.kids.filter(k=>k!==a); a.mom=mom; (mom.kids||(mom.kids=[])).push(a); } x=mom.x+rnd(-3,3); z=mom.z+rnd(-3,3); } }

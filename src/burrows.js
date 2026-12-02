@@ -2,7 +2,7 @@
 // nachts schlafen sie dort. Sie kommen erst wieder heraus, wenn niemand in der Nähe ist – wer geduckt wartet, kann sie abpassen.
 import { moveAnimal } from './ai.js';
 import { addGrassClearZone } from './grasszones.js';
-import { animals } from './animals.js';
+import { animals, placeAnimal } from './animals.js';
 import { dayF } from './daynight.js';
 import { scene } from './engine.js';
 import { WART_BURROW } from './burrowmodel.js';
@@ -52,6 +52,12 @@ function assignHome(a){
     if(n<count){ best=b; count=n; } }
   a.home=best; return best;
 }
+/** Wird nach dem Laden aller Module aufgerufen, damit die Tiere ihre Baue ohne Import-Kreis zugeordnet bekommen. */
+function initializeBurrowHomes(){
+  const adults=animals.filter(a=>a.sp.burrow&&!a.juv);
+  for(const a of adults){ assignHome(a); placeAnimal(a); }
+  for(const a of animals) if(a.sp.burrow&&a.juv){ a.home=a.mom?.home||null; placeAnimal(a); }
+}
 const night=()=>dayF<0.22;
 /** Ist es draußen ruhig genug? Schleichende Leoparden fallen erst aus der Nähe auf. */
 function calmAt(b){
@@ -98,4 +104,4 @@ function burrowSeek(a,dt){
   return true;
 }
 
-export { BURROWS, assignHome, burrowSeek, burrowWait };
+export { BURROWS, assignHome, burrowSeek, burrowWait, initializeBurrowHomes };
