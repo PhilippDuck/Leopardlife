@@ -9,7 +9,6 @@ import { rnd } from './util.js';
 import { P } from './player.js';
 import { kopjeNear } from './kopjesites.js';
 import { ACACIA } from './acaciamodel.js';
-import { BAOBAB } from './baobabmodel.js';
 import { DEADTREE } from './deadtreemodel.js';
 import { JUNGLE } from './junglemodel.js';
 import { JUNGLE_WIDE } from './junglewidemodel.js';
@@ -31,7 +30,7 @@ import { claimSpot, spotFree, takeSpot } from './spots.js';
    Jedes Teil hat eine Sorte (kind): 'wood' und 'leaf' sind Zylinder und Laubballen (nur noch die Palme). Urwaldbaum, Schirmakazie,
    Affenbrotbaum und toter Baum sind fertige Low-Poly-Modelle (TREE_MODELS, Sorten <name>Wood und <name>Leaf). Je Sorte gibt es eigene Instanz-Modelle (treeKinds). */
 /** Low-Poly-Baummodelle aus tools/meshy-model.cjs; der tote Baum hat kein Laub */
-const TREE_MODELS={jungle:JUNGLE,jungleWide:JUNGLE_WIDE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,acacia:ACACIA,acaciaTall:ACACIA_TALL,acaciaWide:ACACIA_WIDE,acaciaLean:ACACIA_LEAN,baobab:BAOBAB,dead:DEADTREE};
+const TREE_MODELS={jungle:JUNGLE,jungleWide:JUNGLE_WIDE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,acacia:ACACIA,acaciaTall:ACACIA_TALL,acaciaWide:ACACIA_WIDE,acaciaLean:ACACIA_LEAN,dead:DEADTREE};
 /** Schirmakazien-Sorten mit Anteil: klassisch, hoch und schlank, breit mit zwei Stämmen, schief vom Wind */
 const ACACIA_KINDS=[['acacia',0.4],['acaciaTall',0.2],['acaciaWide',0.25],['acaciaLean',0.15]];
 /** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, breite Wildfeige, Zwilling mit Lianen */
@@ -109,10 +108,6 @@ function makeTree(o,random=Math.random){
         leaf([p[0]+Math.sin(yaw)*Math.cos(pit)*d,p[1]-Math.sin(pit)*d+0.15*k,p[2]+Math.cos(yaw)*Math.cos(pit)*d],0.5*k,0.09*k,2.0*k,hsl(hue+rnd(-0.02,0.02),rnd(0.45,0.58),rnd(0.3,0.38)),q); }
       leaf([p[0],p[1]-0.15*k,p[2]],0.45*k,0.35*k,0.45*k,hsl(0.08,0.45,0.28));
       t.cx=p[0]; t.cz=p[2]; t.cy=p[1]; t.rx=2.6*k; t.ry=1.1*k; t.perch=[p[0],p[1]+0.25*k,p[2]]; t.tr=0.28*k;
-    } else if(o.baobab){
-      // Affenbrotbaum: riesiger flaschenförmiger Stamm, kurze dicke Äste, nur kleine Laubbüschel an den Enden; Liegeplatz oben auf dem Stamm
-      modelTree(t,'baobab',rnd(0.9,1.15),hsl(rnd(0.05,0.08),rnd(0.08,0.13),rnd(0.36,0.43)),hsl(rnd(0.21,0.26),rnd(0.35,0.45),rnd(0.3,0.38)),random);
-      t.baobab=true;
     } else if(o.sav&&random()<0.1){
       // Toter Baum: kahle, graue Äste; Liegeplatz in der Astgabel
       modelTree(t,'dead',rnd(0.8,1.25),hsl(0.08,0.07,rnd(0.46,0.56)),0,random);
@@ -134,12 +129,6 @@ function makeTree(o,random=Math.random){
     while(r<10||(r>110&&wr()<0.7)||pondAt(x,z,1.3)||kopjeNear(x,z,3)||(n++<40&&treeNear(x,z,TREE_GAP)));   // Abstand, damit Stämme nicht ineinander stehen
     trees.push(makeTree({x,z,sav:r>REG.savFrom},wr));
   }
-  // Affenbrotbäume: wenige Riesen in der Savanne, weit auseinander; andere Bäume machen ihnen Platz
-  const bao=[];
-  for(let i=0,t=0;i<(REG.baobabs||0)&&t<200;t++){ const r=wrnd(Math.max(60,REG.savFrom),WORLD-14), a=wr()*6.283, x=Math.cos(a)*r, z=Math.sin(a)*r;
-    if(pondAt(x,z,1.6)||kopjeNear(x,z,8)||bao.some(b=>Math.hypot(b.x-x,b.z-z)<70)) continue; bao.push({x,z}); i++; }
-  for(let i=trees.length-1;i>=0;i--) if(bao.some(b=>Math.hypot(b.x-trees[i].x,b.z-trees[i].z)<8)) trees.splice(i,1);
-  bao.forEach(b=>trees.push(makeTree({x:b.x,z:b.z,baobab:true},wr)));
   PONDS.forEach(p=>{ const n=REG.palms[0]+Math.floor(wr()*(REG.palms[1]-REG.palms[0]+1)); for(let j=0;j<n;j++){ const a=wr()*6.283, d=p.r*wrnd(1.12,1.45); trees.push(makeTree({x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d,palm:true},wr)); } });
   PONDS.forEach(addWaterPlants);
   const N={}; trees.forEach(t=>{ const k=tileOf(t.x,t.z); t.parts.forEach(p=>{ const n=N[p.kind]||(N[p.kind]={}); p.k=k; p.i=n[p.k]=(n[p.k]||0); n[p.k]++; }); });
@@ -156,7 +145,7 @@ function makeTree(o,random=Math.random){
   const MS={};
   for(const kind in N){ const K=treeKinds[kind], ms=MS[kind]={}; for(const k in N[kind]){ const m=ms[k]=new THREE.InstancedMesh(K.geo,K.mat,N[kind][k]); K.list.push(m); registerTile(m,+k,84); } }
   const c=new THREE.Color();
-  trees.forEach((t,i)=>{ t.parts.forEach(p=>{ p.mesh=MS[p.kind][p.k]; p.mesh.setColorAt(p.i,c.setHex(p.c)); }); setTree(i); takeSpot(t.x,t.z,t.tr+0.8); addCol(t.x,t.z,t.tr+0.1); addSight(t.x,t.z,t.tr+0.15,t.baobab?8:6,t.baobab?1:0.55); });   // Stamm verdeckt teilweise, der dicke Affenbrotbaum ganz
+  trees.forEach((t,i)=>{ t.parts.forEach(p=>{ p.mesh=MS[p.kind][p.k]; p.mesh.setColorAt(p.i,c.setHex(p.c)); }); setTree(i); takeSpot(t.x,t.z,t.tr+0.8); addCol(t.x,t.z,t.tr+0.1); addSight(t.x,t.z,t.tr+0.15,6,0.55); });   // Stamm verdeckt teilweise
   woodMeshes.concat(leafMeshes,modelMeshes).forEach(m=>{ m.castShadow=true; m.receiveShadow=true; scene.add(m); });
 })();
 /** Bäume, die gerade in mindestens einer Ansicht ausgeblendet sind oder es waren (nur diese müssen je Ansicht umgestellt werden) */
