@@ -27,11 +27,11 @@ export const TRAITS={flink:['Flinke Läufe','+10 % Tempo'],zaeh:['Zähes Fell','
 
 export const REGIONS={
   savanne:{n:'Savanne',gen:1,d:'Offenes Grasland mit Wasserlöchern, Akazien und Herden. In einigen Wasserlöchern lauern Krokodile.',boss:'Riesenantilope',
-    ponds:[[-52,38,15],[92,-78,19],[-118,-128,23],[60,150,18]],trees:330,savFrom:115,baobabs:3,palms:[3,5],patches:95,ground:[0x3c7a38,0xbfa95c],hor:0xcfe2d4,counts:null,
+    ponds:[[-52,38,15],[92,-78,19],[-118,-128,23],[60,150,18]],trees:330,savFrom:115,baobabs:3,patches:95,ground:[0x3c7a38,0xbfa95c],hor:0xcfe2d4,counts:null,
     winT:'König der Wildnis',winX:'Du hast die Riesenantilope erlegt. Aus dem kleinen Jungtier ist der gefürchtetste Jäger der Savanne geworden.'},
   sumpf:{n:'Sumpf',gen:3,d:'Viele Wasserlöcher, Schilf und Palmen. Krokodile lauern unsichtbar im Wasser – nur Luftblasen verraten sie.',boss:'Riesenkrokodil',
     ponds:[[-60,30,18],[-20,-70,16],[55,-40,20],[80,60,22],[-110,-40,24],[20,110,19],[-90,120,21],[140,-10,23],[110,-130,20],[-40,-150,22],[-160,70,18],[170,110,17],[-150,-130,19]],
-    trees:300,savFrom:999,palms:[4,7],patches:120,kopjes:2,riverZ:330,ground:[0x335a2a,0x5d6a36],hor:0xbfd3c2,
+    trees:300,savFrom:999,patches:120,kopjes:2,riverZ:330,ground:[0x335a2a,0x5d6a36],hor:0xbfd3c2,
     counts:{maus:14,hase:8,capy:18,boar:9,deer:8,anti:0,giant:0,jack:3,hyena:4,lion:2,croc:10,bigcroc:1},
     winT:'Herr des Sumpfes',winX:'Du hast das Riesenkrokodil bezwungen. Kein Wasserloch ist vor deiner Linie mehr sicher.'},
   dschungel:{n:'Dschungel',gen:5,soon:true,d:'Paviane, Giftschlangen und Affen in den Bäumen.'},
