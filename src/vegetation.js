@@ -10,7 +10,6 @@ import { P } from './player.js';
 import { kopjeNear } from './kopjesites.js';
 import { DEADTREE } from './deadtreemodel.js';
 import { JUNGLE } from './junglemodel.js';
-import { JUNGLE_WIDE } from './junglewidemodel.js';
 import { JUNGLE_TWIN } from './jungletwinmodel.js';
 import { JUNGLE_GIANT } from './junglegiantmodel.js';
 import { modelGeometry } from './meshmodel.js';
@@ -25,9 +24,9 @@ import { claimSpot, spotFree, takeSpot } from './spots.js';
    Werden ausgeblendet, wenn ihre Krone zwischen Kamera und Leopard steht.
    Die Baumarten sind fertige Low-Poly-Modelle (TREE_MODELS, Sorten <name>Wood und <name>Leaf). Je Sorte gibt es eigene Instanz-Modelle (treeKinds). */
 /** Low-Poly-Baummodelle aus tools/meshy-model.cjs; der tote Baum hat kein Laub */
-const TREE_MODELS={jungle:JUNGLE,jungleWide:JUNGLE_WIDE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,dead:DEADTREE};
-/** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, breite Wildfeige, Zwilling mit Lianen */
-const JUNGLE_KINDS=[['jungle',0.45],['jungleWide',0.25],['jungleTwin',0.3]];
+const TREE_MODELS={jungle:JUNGLE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,dead:DEADTREE};
+/** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, Zwilling mit Lianen */
+const JUNGLE_KINDS=[['jungle',0.6],['jungleTwin',0.4]];
 /** Sorte aus der Lage (fester Zufall ohne Zug aus random(), damit die übrige Bepflanzung gleich bleibt) */
 function pickKind(kinds,x,z){
   let u=Math.sin(x*12.9898+z*78.233)*43758.5453; u-=Math.floor(u);

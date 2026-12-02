@@ -111,7 +111,7 @@ Kein Build-Schritt: Der Browser lädt die Dateien direkt. three.js (r128, MIT-Li
 | `src/tracks.js` | Spuren und Fährten der Tiere |
 | `src/ui.js` | Meldungen (mit Warteschlange) und schwebende Texte |
 | `src/util.js` | Kleine Hilfsfunktionen ohne Spielzustand |
-| `src/vegetation.js` | Pflanzen: Bäume (mit Ausblenden vor der Kamera; Wald- und tote Bäume als Low-Poly-Modelle), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck und die Felsen am Bau |
+| `src/vegetation.js` | Pflanzen: Bäume (mit Ausblenden vor der Kamera; Wald-, Zwillings- und tote Bäume als Low-Poly-Modelle), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck und die Felsen am Bau |
 | `src/weather.js` | Wetter: Regen und Gewitter |
 | `vendor/three.min.js` | three.js r128 |
 | `sw.js` | Service Worker für Installation und Offline-Betrieb |

@@ -647,8 +647,8 @@ console.log('audio nodes created',ACs&&ACs.count());
   const assert=require('node:assert/strict');
   const trees=globalThis.__trees;
   assert.ok(!trees.some(t=>t&&t.baobab),'Affenbrotbaum ist noch im Startgebiet');
-  assert.ok(!trees.some(t=>t&&(t.palm||t.parts?.some(p=>p.kind.startsWith('acacia')))),'Palme oder Akazie ist noch im Startgebiet');
-  console.log('Palmen, Akazien und Affenbrotbäume: aus der Landschaft entfernt');
+  assert.ok(!trees.some(t=>t&&(t.palm||t.parts?.some(p=>p.kind.startsWith('acacia')||p.kind.startsWith('jungleWide')))),'Palme, Akazie oder breitkroniger Baum ist noch im Startgebiet');
+  console.log('Palmen, Akazien, Affenbrotbäume und breitkronige Urwaldbäume: aus der Landschaft entfernt');
 }
 // Felsplateaus (Kopjes): im Startgebiet und in der weiten Welt, kletterbar, Höhle zum Verstecken, Schlafen und als Bau.
 {
