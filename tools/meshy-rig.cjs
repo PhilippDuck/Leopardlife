@@ -11,6 +11,7 @@
  *   Drehungen (Int16-Quaternionen) und, wo sie sich ändern, Verschiebungen (Float32). Skalierung wird nicht animiert.
  * - --repaint-grey: grauweiße Flecken der Textur hinten am Körper mit Fellfarbe übermalen (nicht bei gräulichem Fell, z. B. Jungtier)
  * - Maßstab und Höhe: Das Modell wird so skaliert, dass es in Ruhelage --height hoch ist, die Pfoten stehen auf y=0.
+ * - --empty-idle: ergänzt leere idle- und idle2-Clips, wenn das Modell nur Geh-/Laufclips hat.
  */
 const fs = require('fs');
 const zlib = require('zlib');
@@ -197,6 +198,10 @@ for (const [key, glbName] of Object.entries(CLIPS)) {
   const speed = feet.length ? med(footV) : 0;
   if (stride > 0.05 / scale) console.log(`${key}: Tempo ${speed.toFixed(2)} m/s (Pfoten ${footV.map((v) => v.toFixed(2)).join(' ')})`);
   clips[key] = { d: +dur.toFixed(4), n: frames, stride: +(stride * scale).toFixed(4), v: +speed.toFixed(4), tracks };
+}
+if (process.argv.includes('--empty-idle')) {
+  clips.idle ||= { d: 1, n: 2, tracks: [] };
+  clips.idle2 ||= { d: 1, n: 2, tracks: [] };
 }
 
 /* ---------- Textur: verkleinert, Lücken zwischen den Inseln aufgefüllt (sonst dunkle Nähte), als PNG ---------- */
