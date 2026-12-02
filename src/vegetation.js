@@ -1,5 +1,6 @@
 // LeoLife – Pflanzen: Bäume (mit Ausblenden vor der Kamera), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck. (Der Bau ist ein Felsplateau mit Höhle, kopje.js.)
 import { camera, grassLight, scene, windU } from './engine.js';
+import { isGrassClear, onGrassClearZone } from './grasszones.js';
 import { REG, WORLD_SEED, pScale } from './save.js';
 import { seeded } from './noise.js';
 import { G } from './state.js';
@@ -289,9 +290,10 @@ const GRASS_N=30000;
   G.grassGeo.instanceCount=GRASS_N;
   G.grassMat=new THREE.ShaderMaterial({
     side:THREE.DoubleSide, fog:true,
-    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uP:{value:new THREE.Vector2()},uTime:{value:0},uS:{value:S}}]),
-    vertexShader:'uniform vec2 uWind; attribute vec3 offset; attribute float aScale; uniform vec2 uP; uniform float uTime; uniform float uS; varying float vH; varying vec3 vCol;\n#include <fog_pars_vertex>\n'+GLSL_H+GLSL_DRY+
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uP:{value:new THREE.Vector2()},uTime:{value:0},uS:{value:S},uGrassClearCount:{value:0},uGrassClearZones:{value:Array.from({length:16},()=>new THREE.Vector3())}}]),
+    vertexShader:'uniform vec2 uWind; attribute vec3 offset; attribute float aScale; uniform vec2 uP; uniform float uTime; uniform float uS; uniform int uGrassClearCount; uniform vec3 uGrassClearZones[16]; varying float vH; varying vec3 vCol;\n#include <fog_pars_vertex>\n'+GLSL_H+GLSL_DRY+
       'void main(){\n  vec2 o=offset.xz*uS; vec2 w=o+uS*floor((uP-o)/uS+0.5);\n  float fade=1.0-smoothstep(uS*0.34,uS*0.47,distance(w,uP));\n'+GLSL_PONDMASK+
+      '  for(int i=0;i<16;i++){ if(i>=uGrassClearCount) break; float d=distance(w,uGrassClearZones[i].xy); fade*=smoothstep(uGrassClearZones[i].z-0.3,uGrassClearZones[i].z,d); }\n'+
       '  float a=offset.y*6.2832; float c=cos(a); float s=sin(a);\n  vec3 p=position; p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z); p*=aScale*fade;\n'+
       '  float sway=sin(uTime*1.7+w.x*0.35+w.y*0.27)*0.14+sin(uTime*3.1+w.x*0.9-w.y*0.6)*0.05;\n  p.xz+=uWind*(sway+0.08)*p.y*1.3;\n'+
       '  float zone=dryG(w);\n  vCol=mix(vec3(0.31,0.56,0.23),vec3(0.80,0.71,0.40),zone)*(0.82+0.36*offset.y);\n  vH=position.y/0.7;\n'+
@@ -299,6 +301,7 @@ const GRASS_N=30000;
     fragmentShader:'uniform vec3 uLight; varying float vH; varying vec3 vCol;\n#include <fog_pars_fragment>\nvoid main(){\n  gl_FragColor=vec4(mix(vCol*0.5,vCol*1.08,vH)*uLight,1.0);\n  #include <fog_fragment>\n}'
   });
   G.grassMat.uniforms.uLight=grassLight; G.grassMat.uniforms.uWind=windU;
+  onGrassClearZone((zone,index)=>{ if(index>=16) return; G.grassMat.uniforms.uGrassClearZones.value[index].set(zone.x,zone.z,zone.r); G.grassMat.uniforms.uGrassClearCount.value=Math.min(index+1,16); });
   const mesh=new THREE.Mesh(G.grassGeo,G.grassMat); mesh.frustumCulled=false; scene.add(mesh);
 })();
 
@@ -322,7 +325,7 @@ const patches=[]; let tallGeo=null, tallMat=null, TALL_N=0;
   const list=[];
   patches.forEach(p=>{ const n=Math.floor(p.r*p.r*4.2); for(let i=0;i<n;i++){
     const rr=Math.sqrt(wr())*p.r, a=wr()*6.283, x=p.x+Math.cos(a)*rr, z=p.z+Math.sin(a)*rr;
-    if(pondAt(x,z,0.8)) continue;
+    if(pondAt(x,z,0.8)||isGrassClear(x,z)) continue;
     if(Math.hypot(x-7,z-5)<2.8) continue;   // Nest am Bau frei lassen, damit man die Jungen sieht
     list.push([x,H(x,z),z,wr()*6.283,wrnd(0.75,1.2),wr(),dryness(x,z)]);
   }});
@@ -338,10 +341,10 @@ const patches=[]; let tallGeo=null, tallMat=null, TALL_N=0;
     g.instanceCount=n; tallGeo.push({g,n,k:+k}); }
   tallMat=new THREE.ShaderMaterial({
     side:THREE.DoubleSide, fog:true,
-    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uP:{value:new THREE.Vector2()},uR:{value:1.5},uTime:{value:0}}]),
-    vertexShader:'uniform vec2 uWind; attribute vec3 iPos; attribute vec2 iRS; attribute float iHue; attribute float iDry; uniform vec2 uP; uniform float uR; uniform float uTime; varying float vH; varying float vDry; varying vec3 vCol;\n#include <fog_pars_vertex>\n'+
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uP:{value:new THREE.Vector2()},uR:{value:1.5},uTime:{value:0},uGrassClearCount:{value:0},uGrassClearZones:{value:Array.from({length:16},()=>new THREE.Vector3())}}]),
+    vertexShader:'uniform vec2 uWind; attribute vec3 iPos; attribute vec2 iRS; attribute float iHue; attribute float iDry; uniform vec2 uP; uniform float uR; uniform float uTime; uniform int uGrassClearCount; uniform vec3 uGrassClearZones[16]; varying float vH; varying float vDry; varying vec3 vCol;\n#include <fog_pars_vertex>\n'+
       'void main(){\n  float c=cos(iRS.x); float s=sin(iRS.x);\n  vec3 p=position; p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z); p.y*=iRS.y;\n'+
-      '  float hh=clamp(position.y/1.9,0.0,1.0); float k=hh*hh;\n  vec2 w=iPos.xz;\n'+
+      '  float hh=clamp(position.y/1.9,0.0,1.0); float k=hh*hh;\n  vec2 w=iPos.xz; float clearFade=1.0;\n  for(int i=0;i<16;i++){ if(i>=uGrassClearCount) break; float d=distance(w,uGrassClearZones[i].xy); clearFade*=smoothstep(uGrassClearZones[i].z-0.3,uGrassClearZones[i].z,d); } p*=clearFade;\n'+
       '  float sway=sin(uTime*1.5+w.x*0.4+w.y*0.3)*0.26+sin(uTime*2.7+w.x*1.1-w.y*0.8)*0.08;\n  p.xz+=uWind*(sway+0.15)*k;\n'+
       '  vec2 d=w-uP; float dist=length(d); float push=1.0-smoothstep(0.2,uR,dist);\n  p.xz+=(d/max(dist,0.001))*push*k*1.3; p.y-=push*k*0.55;\n'+
       '  vCol=mix(vec3(0.27,0.50,0.16),vec3(0.50,0.62,0.22),iHue);\n  vDry=iDry; vH=hh;\n'+
@@ -349,19 +352,20 @@ const patches=[]; let tallGeo=null, tallMat=null, TALL_N=0;
     fragmentShader:'uniform vec3 uLight; varying float vH; varying float vDry; varying vec3 vCol;\n#include <fog_pars_fragment>\nvoid main(){\n  vec3 base=mix(vCol,vec3(0.74,0.64,0.33)+0.10*(vCol-vec3(0.38,0.56,0.19)),smoothstep(0.15,0.75,vDry));\n  vec3 col=mix(base*0.42,base,smoothstep(0.0,0.6,vH));\n  vec3 tip=mix(vec3(0.38,0.64,0.25),vec3(0.86,0.82,0.46),vDry);\n  col=mix(col,tip,smoothstep(0.7,1.0,vH)*0.55);\n  gl_FragColor=vec4(col*uLight,1.0);\n  #include <fog_fragment>\n}'
   });
   tallMat.uniforms.uLight=grassLight; tallMat.uniforms.uWind=windU;
+  onGrassClearZone((zone,index)=>{ if(index>=16) return; tallMat.uniforms.uGrassClearZones.value[index].set(zone.x,zone.z,zone.r); tallMat.uniforms.uGrassClearCount.value=Math.min(index+1,16); });
   tallGeo.forEach(t=>{ const mesh=new THREE.Mesh(t.g,tallMat); scene.add(mesh); registerTile(mesh,t.k,76); });
 })();
 /* Schilf am Ufer im Startgebiet (reeds.js): je Kachel ein Instanz-Modell; die Gruppen sind Verstecke (nach dem hohen Gras, das sonst darin wüchse) */
 (function(){
   const {r}=vegRng(0x72656564);
-  const spots=reedSpots(-WORLD,-WORLD,WORLD,WORLD,r,(x,z)=>Math.hypot(x,z)>WORLD||Math.hypot(x-7,z-5)<10);
+  const spots=reedSpots(-WORLD,-WORLD,WORLD,WORLD,r,(x,z)=>Math.hypot(x,z)>WORLD||Math.hypot(x-7,z-5)<10||isGrassClear(x,z));
   const byT={}; spots.forEach(p=>{ const k=tileOf(p.x,p.z); (byT[k]=byT[k]||[]).push(p); });
   for(const k in byT){ const m=reedMesh(byT[k],r); registerTile(m,+k,84); scene.add(m); }
   patches.push(...reedPatches(spots));
 })();
 /** Steht x,z in einem Dorngestrüpp? (dort kommt man nur langsam voran) */
 function thornAt(x,z){ for(let i=0;i<patches.length;i++){ const p=patches[i]; if(!p.thorn) continue; const dx=x-p.x, dz=z-p.z; if(dx*dx+dz*dz<p.r*p.r) return true; } return false; }
-function inGrass(x,z){ for(let i=0;i<patches.length;i++){ const p=patches[i]; if(p.burnt) continue; const dx=x-p.x, dz=z-p.z; if(dx*dx+dz*dz<p.r*p.r) return true; } return false; }
+function inGrass(x,z){ if(isGrassClear(x,z)) return false; for(let i=0;i<patches.length;i++){ const p=patches[i]; if(p.burnt) continue; const dx=x-p.x, dz=z-p.z; if(dx*dx+dz*dz<p.r*p.r) return true; } return false; }
 
 
 export { TREE_GAP, rockGeometry, thornAt, treeKinds, modelMeshes, releaseTree, treeSlot, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, woodMeshes, setTree, fadedTrees, applyTreeView, _tm, _tv, inGrass, leafGeoHi, leafGeoLo, leafMeshes, leafTime, patches, tallGeo, tallMat, trees, updateTrees };

@@ -3,6 +3,7 @@ import { CHUNK } from './chunks.js';
 import { scene } from './engine.js';
 import { H, WORLD, dryness, pondAt, addCol, addSight, removeCol, removeSight, registerCull, unregisterCull } from './terrain.js';
 import { rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
+import { isGrassClear } from './grasszones.js';
 import { kopjeNear } from './kopjesites.js';
 import { claimSpot, takeSpot } from './spots.js';
 import { reedMesh, reedPatches, reedSpots } from './reeds.js';
@@ -130,7 +131,7 @@ function fillPlants(chunk){
     for(let j=0;j<patch.r*patch.r*4;j++){
       const angle=rng()*2*Math.PI, distance=Math.sqrt(rng())*patch.r;
       const x=center.x+Math.cos(angle)*distance, z=center.z+Math.sin(angle)*distance;
-      if(pondAt(x,z,1.05)||kopjeNear(x,z)) continue;
+      if(pondAt(x,z,1.05)||kopjeNear(x,z)||isGrassClear(x,z)) continue;
       pos.push(x,H(x,z),z); rotations.push(rng()*2*Math.PI,0.75+rng()*0.45); hues.push(rng());
     }
   }
