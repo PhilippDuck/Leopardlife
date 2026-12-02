@@ -18,6 +18,12 @@ import { toast } from './ui.js';
 /** Einträge je Leopard eines anderen Geräts (Schlüssel wie remotes: Gerät:Spielernummer) */
 const mates=new Map();
 let mateList=[];
+let bitingMate=null;
+const onlineBite=document.getElementById('onlineBite');
+document.getElementById('onlineBiteTap').addEventListener('click',()=>{
+  const p=players[0], q=bitingMate;
+  if(p&&q&&netMates.onAssist){ netMates.onAssist(p,q); document.getElementById('onlineBiteRounds').textContent='Gemeinsamer Angriff!'; }
+});
 const online=()=>net.state==='online'&&net.peers.size>0;
 netMates.list=()=>mateList;
 netMates.myName=()=>net.state==='online'?ownName():null;
@@ -32,7 +38,7 @@ netMates.onPair=(p,q)=>{ netSend({t:'pair',to:q.peer,tn:q.num,pn:p.num||1,m:mate
 
 /** Jedes Bild (auch in der Pause): Einträge aus dem neuesten Stand der anderen Geräte; Meldungen bei Wechseln */
 function updateNetCoop(dt){
-  if(!online()){ if(mateList.length){ mates.clear(); mateList=[]; } return; }
+  if(!online()){ if(mateList.length){ mates.clear(); mateList=[]; } bitingMate=null; if(onlineBite) onlineBite.style.display='none'; return; }
   const now=performance.now(), out=[];
   for(const [k,r] of remotes){
     const b=r.buf; if(!b.length) continue; const s=b[b.length-1].s; if(s.length<20) continue;
@@ -54,6 +60,8 @@ function updateNetCoop(dt){
   }
   for(const k of [...mates.keys()]) if(!remotes.has(k)) mates.delete(k);
   mateList=out;
+  bitingMate=out.find(q=>q.biting&&!q.dead)||null;
+  if(onlineBite){ onlineBite.style.display=bitingMate?'block':'none'; if(bitingMate) document.getElementById('onlineBiteHint').textContent=bitingMate.name+' beißt fest!'; else document.getElementById('onlineBiteRounds').textContent='Hilf mit einem Angriff.'; }
 }
 /** Ein anderes Gerät ruft (markiert): sein Leopard ist für einige Sekunden markiert */
 onNet('call',m=>{ const q=mates.get(m.from+':'+m.pn); if(!q) return; q.pingT=6; snd.click(); toast(q.name+' ruft dich – folge der Markierung.','#ffd27a'); });

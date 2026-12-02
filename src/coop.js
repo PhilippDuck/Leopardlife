@@ -2,7 +2,7 @@
 // Spieler 1 bleibt der „lokale" Spieler (Tastatur, Maus, Touch oder erster Controller) mit der großen Anzeige.
 // Jeder weitere Spieler hat genau einen Controller (p.pad) und eine kleine Anzeige in seinem Bildausschnitt.
 import { doClimb, doPounce, doRoar } from './actions.js';
-import { endBite } from './bite.js';
+import { biteHit, endBite } from './bite.js';
 import { animals } from './animals.js';
 import { snd } from './audio.js';
 import { SUN_OFF, camera, renderer, resize, scene, sun } from './engine.js';
@@ -279,6 +279,8 @@ function makeHud(p){
   q(el,'.h-cds').style.display=''; el.querySelectorAll('.h-cds .kh').forEach((k,i)=>{ k.textContent=['RT','LB','Ⓨ'][i]; });
   q(el,'.h-toast').style.opacity='0'; q(el,'.h-hurt').style.opacity='0'; q(el,'.h-crossMsg').style.opacity='0';
   q(el,'.h-hudTog').onclick=null;
+  const bite=cloneWithClasses($('bite'),'h-'); bite.classList.add('coopBite'); el.appendChild(bite);
+  q(bite,'.h-biteTap').addEventListener('click',()=>{ if(p.bite) biteHit(p); });
   el.insertAdjacentHTML('beforeend','<div class="pvDown"><b>Am Boden</b><span></span><div class="pvBar"><i class="rev"></i></div></div>');
   document.body.appendChild(el); p.hc={};
   return el;

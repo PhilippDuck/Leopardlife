@@ -148,7 +148,9 @@ function hurtPlayer(d,a,force,p=P){
 /** Endgültiger Tod (Einzelspiel bzw. alle Spieler am Boden): Todesfenster, Erbe, Ende der Blutlinie. */
 function die(p,a){
   {
-    p.hp=0; p.downT=null; G.heirPending=hasOwnCub(P); G.lineageEnd=!S.cub&&(a.sp.id==='age'||D().perma); let lost=0; if(!G.heirPending&&!G.lineageEnd){ lost=Math.floor(S.xp*D().xpLoss); S.xp-=lost; } save();
+    p.hp=0; p.downT=null; G.heirPending=hasOwnCub(P); G.lineageEnd=!S.cub&&(a.sp.id==='age'||D().perma); let lost=0; if(!G.heirPending&&!G.lineageEnd){
+      for(const q of players){ const amount=Math.floor(q.L.xp*D().xpLoss); q.L.xp-=amount; lost+=amount; }
+    } save();
     p.dead=true; G.paused=true; p.pounce=0; for(const k in keys) keys[k]=false; G.drag=false;
     if(document.exitPointerLock) document.exitPointerLock();
     p.g.rotation.z=Math.PI/2; p.g.position.y=p.y+0.25*pScale();
