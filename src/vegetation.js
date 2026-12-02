@@ -8,7 +8,7 @@ import { GLSL_DRY, GLSL_H, GLSL_PONDMASK, H, PONDS, WORLD, addCol, addSight, dry
 import { rnd } from './util.js';
 import { P } from './player.js';
 import { kopjeNear } from './kopjesites.js';
-import { ACACIA_TALL } from './acaciatallmodel.js';
+import { ACACIA } from './acaciamodel.js';
 import { ACACIA_WIDE } from './acaciawidemodel.js';
 import { ACACIA_LEAN } from './acacialeanmodel.js';
 import { DEADTREE } from './deadtreemodel.js';
@@ -27,9 +27,9 @@ import { claimSpot, spotFree, takeSpot } from './spots.js';
    Werden ausgeblendet, wenn ihre Krone zwischen Kamera und Leopard steht.
    Die Baumarten sind fertige Low-Poly-Modelle (TREE_MODELS, Sorten <name>Wood und <name>Leaf). Je Sorte gibt es eigene Instanz-Modelle (treeKinds). */
 /** Low-Poly-Baummodelle aus tools/meshy-model.cjs; der tote Baum hat kein Laub */
-const TREE_MODELS={jungle:JUNGLE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,acaciaTall:ACACIA_TALL,acaciaWide:ACACIA_WIDE,acaciaLean:ACACIA_LEAN,dead:DEADTREE};
-/** Die tellerförmige Standardschirmakazie bleibt entfernt; die drei anderen Akazienformen bleiben erhalten. */
-const ACACIA_KINDS=[['acaciaTall',0.35],['acaciaWide',0.4],['acaciaLean',0.25]];
+const TREE_MODELS={jungle:JUNGLE,jungleTwin:JUNGLE_TWIN,jungleGiant:JUNGLE_GIANT,acacia:ACACIA,acaciaWide:ACACIA_WIDE,acaciaLean:ACACIA_LEAN,dead:DEADTREE};
+/** Die extrem flache, tellerförmige hohe Akazie bleibt entfernt; Standard, breit und schief bleiben erhalten. */
+const ACACIA_KINDS=[['acacia',0.35],['acaciaWide',0.4],['acaciaLean',0.25]];
 /** Urwaldbaum-Formen mit Anteil (der Riese wird extra ausgewählt): rund und voll, Zwilling mit Lianen */
 const JUNGLE_KINDS=[['jungle',0.6],['jungleTwin',0.4]];
 /** Sorte aus der Lage (fester Zufall ohne Zug aus random(), damit die übrige Bepflanzung gleich bleibt) */
@@ -94,7 +94,7 @@ function makeTree(o,random=Math.random){
       // Toter Baum: kahle, graue Äste; Liegeplatz in der Astgabel
       modelTree(t,'dead',rnd(0.8,1.25),hsl(0.08,0.07,rnd(0.46,0.56)),0,random);
     } else if(o.sav){
-      // Savannen-Akazien: die tellerförmige Standardform ist ausgeschlossen.
+      // Savannen-Akazien ohne die extrem flache hohe Tellerform.
       modelTree(t,pickKind(ACACIA_KINDS,o.x,o.z),rnd(0.85,1.3),hsl(rnd(0.06,0.09),rnd(0.14,0.22),rnd(0.3,0.38)),hsl(rnd(0.19,0.25),rnd(0.3,0.4),rnd(0.3,0.37)),random);
     } else {
       // Urwaldbaum (vier Formen, selten ein Riese mit Brettwurzeln); Liegeplatz oben auf der Krone
