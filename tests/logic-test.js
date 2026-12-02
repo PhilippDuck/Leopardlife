@@ -647,8 +647,9 @@ console.log('audio nodes created',ACs&&ACs.count());
   const assert=require('node:assert/strict');
   const trees=globalThis.__trees;
   assert.ok(!trees.some(t=>t&&t.baobab),'Affenbrotbaum ist noch im Startgebiet');
-  assert.ok(!trees.some(t=>t&&(t.palm||t.parts?.some(p=>p.kind.startsWith('acacia')||p.kind.startsWith('jungleWide')))),'Palme, Akazie oder breitkroniger Baum ist noch im Startgebiet');
-  console.log('Palmen, Akazien, Affenbrotbäume und breitkronige Urwaldbäume: aus der Landschaft entfernt');
+  assert.ok(!trees.some(t=>t&&(t.palm||t.parts?.some(p=>p.kind==='acaciaWood'||p.kind==='acaciaLeaf'||p.kind.startsWith('jungleWide')))),'Palme, tellerförmige Standardschirmakazie oder breitkroniger Urwaldbaum ist noch im Startgebiet');
+  assert.ok(trees.some(t=>t?.parts?.some(p=>['acaciaTallWood','acaciaWideWood','acaciaLeanWood'].includes(p.kind))),'Die übrigen Akazienmodelle fehlen im Startgebiet');
+  console.log('Palmen, Standardschirmakazie, Affenbrotbäume und breitkronige Urwaldbäume entfernt; drei Akazienformen erhalten');
 }
 // Felsplateaus (Kopjes): im Startgebiet und in der weiten Welt, kletterbar, Höhle zum Verstecken, Schlafen und als Bau.
 {
