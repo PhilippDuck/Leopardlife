@@ -642,11 +642,13 @@ console.log('audio nodes created',ACs&&ACs.count());
   assert.ok(!T.patches.some(p=>Math.floor(p.x/64)===41));
   console.log('Chunk-Pflanzen: Koop-Baum stabil, Deckung entladen, gleicher Standort bei Rückkehr');
 }
-// Der entfernte Affenbrotbaumtyp erscheint weder im Startgebiet noch in der Landschaft.
+// Die entfernten Baumtypen erscheinen weder im Startgebiet noch in nachgeladenen Gebieten.
 {
   const assert=require('node:assert/strict');
-  assert.ok(!globalThis.__trees.some(t=>t&&t.baobab),'Affenbrotbaum ist noch im Startgebiet');
-  console.log('Affenbrotbäume: aus der Landschaft entfernt');
+  const trees=globalThis.__trees;
+  assert.ok(!trees.some(t=>t&&t.baobab),'Affenbrotbaum ist noch im Startgebiet');
+  assert.ok(!trees.some(t=>t&&(t.palm||t.parts?.some(p=>p.kind.startsWith('acacia')))),'Palme oder Akazie ist noch im Startgebiet');
+  console.log('Palmen, Akazien und Affenbrotbäume: aus der Landschaft entfernt');
 }
 // Felsplateaus (Kopjes): im Startgebiet und in der weiten Welt, kletterbar, Höhle zum Verstecken, Schlafen und als Bau.
 {

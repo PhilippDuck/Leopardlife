@@ -33,7 +33,7 @@ function fillPlants(chunk){
     .filter((p,i,a)=>a.slice(0,i).every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=TREE_GAP));   // Stämme nicht ineinander
   if(stems.length){
     const generated=stems.map(({x,z})=>makeTree({x,z,sav:dryness(x,z)>0.45},rng));
-    // Je Teil-Sorte ein Instanz-Modell (Zylinder, Laubballen, Akazien-Modell …)
+    // Je Teil-Sorte ein Instanz-Modell (Zylinder, Laubballen, Baummodell …)
     const parts=generated.flatMap(t=>t.parts), meshes={}, counts={};
     for(const part of parts) counts[part.kind]=(counts[part.kind]||0)+1;
     for(const kind in counts){
