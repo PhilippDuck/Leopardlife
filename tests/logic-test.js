@@ -540,6 +540,23 @@ console.log('audio nodes created',ACs&&ACs.count());
     if(!(dm<T.WORLD+40)||Math.hypot(cf.x-far[0],cf.z-far[1])>1||!(dp<150)||!(rd<T.WORLD+10)||rc.den){ console.log('FEHLER: Ereignisse weit draußen',dm,cf,dp,rd,rc); process.exit(1); }
     console.log('Ereignisse weit draußen: Wanderung, Brand, Wilderer und Rivale beim Spieler');
     T.players.forEach(q=>{ q.x=keepP[0]; q.z=keepP[1]; }); }
+  // Weit draußen bleiben Ereignistiere auch beim Laufen dort (früher sprangen sie an den Rand des Startgebiets)
+  { T.players.forEach(q=>{ q.x=2600; q.z=-1900; q.dead=false; });
+    const off=[]; for(const id of ['migr','poach','rival']){ T.startEvent(id); const l=T.animals.filter(a=>a.ev===id), from=l.map(a=>[a.x,a.z]);
+      for(let i=0;i<20;i++) for(const a of l) T.updateAnimal(a,0.1);
+      const far=Math.max(...l.map((a,i)=>Math.hypot(a.x-from[i][0],a.z-from[i][1]))); if(!l.length||far>40) off.push(id+' '+far.toFixed(0)+' m');
+      // Rivale: kommt auch los, wenn er außer Sichtweite startet
+      if(id==='rival'){ const r=l[0]; r.x=2600+230; r.z=-1900; const x0=r.x; for(let i=0;i<50;i++){ T.updateEvents(0.1); T.updateAnimal(r,0.1); } if(!(r.x<x0-3)) off.push('Rivale steht'); }
+      T.endEvent(); for(const a of l){ a.gone=true; a.dead=true; } T.updateEvents(0.01); T.EV.on=null; }
+    if(off.length){ console.log('FEHLER: Ereignistiere weit draußen',off.join(', ')); process.exit(1); }
+    console.log('Ereignistiere weit draußen: bleiben beim Laufen dort, Rivale kommt von außer Sicht');
+    // Brand: Wer den Rand des Brandgebiets erreicht, überlebt; mitten im Feuer nicht
+    T.startEvent('fire'); const c=T.EV.c, sp=T.animals.find(a=>a.sp.id==='deer'), keep=[sp.x,sp.z,sp.dead,sp.world], res=[];
+    for(const r of [T.WORLD-10,40]){ sp.dead=false; sp.world=true; sp.ev='fire'; sp.stun=0; sp.held=null; sp.x=c.x-T.EV.dir.z*r; sp.z=c.z+T.EV.dir.x*r; T.EV.s=20; T.updateAnimal(sp,0.01); res.push(sp.dead); if(sp.carc) T.endCarcass(sp); }
+    [sp.x,sp.z,sp.dead,sp.world]=keep; sp.ev=null; T.endEvent(); T.EV.regrow=0;
+    if(res[0]||!res[1]){ console.log('FEHLER: Brand am Rand',res); process.exit(1); }
+    console.log('Brand: am Rand entkommen Tiere, mittendrin nicht');
+    T.players.forEach(q=>{ q.x=keepP[0]; q.z=keepP[1]; }); }
   // Rivale: kommt, wird besiegt, Ereignis endet
   T.EV.next=0; T.EV.last='fire'; T.startEvent('rival'); const r=T.EV.rival, hpR=r.hp;
   r.hp=1; T.hitAnimal(r,P); T.updateEvents(0.1); const won=!T.eventOn();

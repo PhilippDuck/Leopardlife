@@ -64,7 +64,7 @@ function moveAnimal(a,dx,dz,spd,dt){
       a.x=ox+dir/k*spd*dt; a.z=oz+dir*s/k*spd*dt+Math.sign(oz-zc)*0.3*spd*dt; }
     if(riverDepth(a.x,a.z)>RIV_SWIM){ a.x=ox; a.z=oz; a.stuckT=(a.stuckT||0)+dt; } else a.stuckT=0;
   } else if(!swimming) a.stuckT=0;
-  const r=Math.hypot(a.x,a.z); if(!a.world&&r>WORLD){ a.x*=WORLD/r; a.z*=WORLD/r; }
+  const r=Math.hypot(a.x,a.z); if(!a.world&&!a.temp&&r>WORLD){ a.x*=WORLD/r; a.z*=WORLD/r; }
   const cc=collide(a.x,a.z,a.rad*0.55,false); a.x=cc.x; a.z=cc.z;
   if(!a.sp.friend&&!swimming){ a.trk=(a.trk||0)+spd*dt; if(a.trk>0.9+a.sp.size*1.2){ a.trk=0; if(players.some(p=>Math.abs(a.x-p.x)<70&&Math.abs(a.z-p.z)<70)){ a.tside=-(a.tside||1); addTrack(a,a.tside); } } }
   // Blickrichtung nach der echten Bewegung (am Ufer umgelenkt oder aufgehalten), nicht nach dem Ziel – sonst dreht es sich hin und her
@@ -150,7 +150,7 @@ function updateAnimal(a,dt){
   if(sp.snake){ a.g.visible=dv<=VIEW_D; if(dv>VIEW_D+20) return; snakeStep(a,dt,d,dx,dz,T); pounceHits(a); return; }
   if(sp.elephant&&dv<=VIEW_D&&!(a.stun>0)&&elephantStep(a,dt,T,d,dx,dz)){ a.g.visible=true; pounceHits(a); return; }   // Elefant: Drohen und Angriff
   if(!a.sp.croc&&!a.sp.hippo&&!a.sp.friend&&!a.sp.human&&!a.juv&&!a.bab&&animalWater(a,dt)){ a.g.visible=dv<=VIEW_D; a.g.position.set(a.x,animalY(a),a.z); return; }
-  if(dv>VIEW_D&&a!==G.raider){ a.g.visible=false; return; } a.g.visible=dv<=VIEW_D;
+  if(dv>VIEW_D&&a!==G.raider&&a.ev!=='rival'){ a.g.visible=false; return; } a.g.visible=dv<=VIEW_D;
   if(sp.hippo){ a.cd-=dt; if(a.stun>0){ a.stun-=dt; animLegs(a.g,a.ph,0.05); } else hippoStep(a,dt,T,d,dx,dz); pounceHits(a); return; }   // Nilpferd: Wasser, Weide, Drohen
   if(a.sp.burrow&&!(a.stun>0)&&burrowSeek(a,dt)){ pounceHits(a); return; }   // läuft zum Bau
   if(sp.baboon&&baboonStep(a,dt)){ if(!(a.up>0.3)) pounceHits(a); return; }   // Pavian: Baum, Alarm, Drohen
@@ -180,7 +180,7 @@ function updateAnimal(a,dt){
     if(mom&&mom.state==='flee') startFlee(a);
     if(mom&&(a.timer<=0||Math.hypot(mom.x-a.x,mom.z-a.z)>5)&&Math.hypot(a.tx-mom.x,a.tz-mom.z)>3.5){ a.tx=mom.x+rnd(-2.5,2.5); a.tz=mom.z+rnd(-2.5,2.5); a.timer=rnd(1,2.5); a.idle=0; }
     if(!busy&&(a.timer<=0||Math.hypot(a.tx-a.x,a.tz-a.z)<1)){ const an=Math.random()*6.283, r=rnd(4,16); a.tx=a.x+Math.cos(an)*r; a.tz=a.z+Math.sin(an)*r;
-      const cr=Math.hypot(a.tx,a.tz); if(!a.world&&(cr<sp.ring[0]||cr>sp.ring[1])){ const k=(sp.ring[0]+sp.ring[1])/2/(cr||1); a.tx=a.x+(a.tx*k-a.x)*0.3; a.tz=a.z+(a.tz*k-a.z)*0.3; }
+      const cr=Math.hypot(a.tx,a.tz); if(!a.world&&!a.temp&&(cr<sp.ring[0]||cr>sp.ring[1])){ const k=(sp.ring[0]+sp.ring[1])/2/(cr||1); a.tx=a.x+(a.tx*k-a.x)*0.3; a.tz=a.z+(a.tz*k-a.z)*0.3; }
       a.timer=rnd(3,8); a.idle=Math.random()<0.4?rnd(1,3):0;
       if(a.herd){ const L=herdLead(a); if(L!==a){ a.tx=L.x+rnd(-7,7); a.tz=L.z+rnd(-7,7); a.timer=rnd(2,5); } } }
     const farH=mom?Math.hypot(mom.x-a.x,mom.z-a.z)>6:a.herd&&Math.hypot(herdLead(a).x-a.x,herdLead(a).z-a.z)>16;
@@ -227,7 +227,7 @@ function updateAnimal(a,dt){
       if(a.zzT<=0){ a.zzT=rnd(1.4,4)*(0.8+sp.size*0.4);   // selten und zufällig: oft geradeaus, ab und zu ein Haken zu einer beliebigen Seite
         if(Math.random()<0.55*SMART()){ a.zzSide=Math.random()<0.5?1:-1; a.zzA=rnd(0.6,1.1); a.zzT=rnd(0.5,1.1); } else { a.zzSide=1; a.zzA=0; } }
       const th=a.zzSide*a.zzA, c=Math.cos(th), sn=Math.sin(th), ux=fx/sd, uz=fz/sd; fx=ux*c-uz*sn; fz=ux*sn+uz*c; }
-    if(!a.world&&r>WORLD-25){ fx+=-a.z*1.5*(a.side||(a.side=Math.random()<.5?1:-1))-a.x*0.5; fz+=a.x*1.5*a.side-a.z*0.5; }
+    if(!a.world&&!a.temp&&r>WORLD-25){ fx+=-a.z*1.5*(a.side||(a.side=Math.random()<.5?1:-1))-a.x*0.5; fz+=a.x*1.5*a.side-a.z*0.5; }
     moveAnimal(a,fx,fz,sp.spd*tired,dt);
     if(src?sd>Math.max(30,sp.sense)+12||a.fleeT>14:d>Math.max(detect,sp.sense*0.6)*2+18||a.fleeT>22){ a.state='wander'; a.timer=0; a.fleeFrom=null; }
   }

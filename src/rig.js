@@ -45,6 +45,8 @@ function prepareRig(D){
 
 /** Einmalige Clips bleiben am Ende stehen; Gehen und Rennen: Phasen-Tempo (rad/s), bei dem sie in Originalgeschwindigkeit laufen */
 const ONCE={dead:1,lie:1,pounce:1,rise:1}, PACE={walk:12,stalk:9,run:22}, GAITS={walk:1,stalk:1,run:1};
+/** Kauern: Der Clip duckt sich, hält und steht wieder auf. Beim Stehen im Schleichen pendelt er nur langsam im geduckten Teil (Anteile der Clip-Länge, Sekunden je Hin und Her), das wirkt wie Atmen */
+const HOLD={cower:[0.17,0.75,7]};
 /* Weit entfernte Figuren (über FAR m von der Kamera) rechnen ihre Clips nur jedes dritte Mal neu: spart Zeit bei großen Herden */
 const FAR=70, _cp=new THREE.Vector3();
 /**
@@ -74,7 +76,7 @@ function rigFigure(M,mat,lift=0,runAt=0){
   if(acts.idle2) acts.idle.time=Math.random()*acts.idle.getClip().duration;   // Herden stehen nicht im Gleichtakt
   // Gehen oder Rennen: Wechsel beim geometrischen Mittel beider Clip-Tempi (dort wären beide gleich weit von ihrer echten Geschwindigkeit), mit etwas Spielraum
   const GAIT=runAt&&vel.walk>0?vel.walk*runAt:vel.walk>0&&vel.run>0?Math.sqrt(vel.walk*vel.run):3;
-  let last=performance.now(), lastT=0, pace=0, gs=0, lx=null, lz=0, cur='idle', ran=false, idleK='idle', skip=2;
+  let last=performance.now(), lastT=0, pace=0, gs=0, lx=null, lz=0, cur='idle', holdT=0, ran=false, idleK='idle', skip=2;
   function anim(t,amp){
     const now=performance.now(), dt=Math.min(0.1,Math.max(0,(now-last)/1000));
     if(D.clips.idle2&&++skip%3&&camera.getWorldPosition(_cp).distanceToSquared(g.position)>FAR*FAR) return;   // fern: nur jedes dritte Mal
@@ -89,7 +91,8 @@ function rigFigure(M,mat,lift=0,runAt=0){
     const spd=gs>0.3?gs:Math.max(0,(pace-5)/1.4), rel=spd/sc;
     ran=rel>GAIT*(ran?0.85:1.15);
     let want=pose&&acts[pose]?pose:amp>=1?(acts.jump?'jump':'run'):amp<0.1?(sneak&&acts.cower?'cower':idleK):sneak&&acts.stalk?'stalk':ran?'run':'walk';
-    if(want!==cur){ if(ONCE[want]) acts[want].time=want==='rise'?acts[want].getClip().duration-0.001:0;
+    if(want!==cur){ if(HOLD[want]){ if(w[want]<0.05) holdT=0; }
+      else if(ONCE[want]) acts[want].time=want==='rise'?acts[want].getClip().duration-0.001:0;
       else if((want==='walk'||want==='run'||want==='stalk')&&w[want]<0.05&&GAITS[cur]) acts[want].time=acts[cur].time/acts[cur].getClip().duration*acts[want].getClip().duration;   // Gangwechsel: im selben Takt weiter
       else if(want==='idle2'&&w.idle2<0.05) acts.idle2.time=0;
       cur=want; }
@@ -98,7 +101,9 @@ function rigFigure(M,mat,lift=0,runAt=0){
       a.setEffectiveWeight(w[k]/(sum||1));
       // Gehen, Pirschen, Rennen: so schnell abspielen, dass die Pfoten mit dem Boden mitlaufen (Tempo des Clips × Größe, Tempo im Spiel)
       const speed=!PACE[k]?1:vel[k]>0.05?Math.max(0.4,Math.min(2.5,spd/(vel[k]*sc))):Math.max(0.45,Math.min(1.7,pace/PACE[k]));
-      if(k==='rise') a.time=Math.max(0,a.time-dt); else if(ONCE[k]) a.time=Math.min(d-0.001,a.time+dt);
+      const h=HOLD[k];
+      if(h){ if(k===cur) holdT+=dt; a.time=d*(h[0]+(h[1]-h[0])*(0.5-0.5*Math.cos(holdT*6.283/h[2]))); }
+      else if(k==='rise') a.time=Math.max(0,a.time-dt); else if(ONCE[k]) a.time=Math.min(d-0.001,a.time+dt);
       else { const t1=a.time+dt*speed;
         // Stehen: am Ende eines Durchlaufs ab und zu zum anderen Stand-Clip wechseln (idle2 nur einmal, dann zurück)
         if(k===cur&&acts.idle2&&(k==='idle'||k==='idle2')&&t1>=d) idleK=k==='idle2'||Math.random()<0.7?'idle':'idle2';

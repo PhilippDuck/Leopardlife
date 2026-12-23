@@ -204,6 +204,7 @@ function eventStep(a,dt,move){
     const ox=a.x-EV.c.x, oz=a.z-EV.c.z, r=Math.hypot(ox,oz); let mx=EV.dir.x, mz=EV.dir.z; if(r>WORLD-20){ mx+=-oz/r*0.9; mz+=ox/r*0.9; }
     move(a,mx,mz,sp.spd*0.85,dt);
     if(along(a.x,a.z)<EV.s-1&&!pondAt(a.x,a.z,0.2)){
+      if(fromC(a.x,a.z)>WORLD-25){ a.ev=null; a.state='wander'; a.timer=0; return true; }   // bis zum Rand des Brandgebiets geschafft: entkommen
       a.ev=null; a.held=null; a.wound=null;
       if(a.temp){ a.gone=true; a.dead=true; a.g.visible=false; }
       else { a.dead=true; a.respawn=rnd(60,120); makeCarcass(a,FOOD[a.sp.id]||1); }
