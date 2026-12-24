@@ -35,7 +35,7 @@ const doc={ querySelectorAll:()=>[], getElementById:el, addEventListener(){}, cr
 let raf=null;
 const g={ window:win, document:doc, navigator:{maxTouchPoints:0}, localStorage:{getItem:k=>(k in ls?ls[k]:null),setItem:(k,v)=>{ls[k]=String(v);}}, THREE:win.THREE,
   requestAnimationFrame:fn=>{ if(fn.name==='frame') raf=fn; else fn(); }, setTimeout:fn=>{ fn(); } };
-const body=code+'\n;globalThis.__trees=trees;globalThis.__T={PONDS,patches,trailsNear,trailTo,trailStep,saltNear,fillProps,fillTrails,leaveBones,thornAt,assistBite,disconnectPlayer,pollCoop,leavePlayer,G,makeTree,fillPlants,riverNear,riverDepth,riverEdge,lakePond,RIV_LAKE,RIV_HEAD,fordX,fillRiver,RIV_SWIM,pondAt,worldPond,moveAnimal,samePond,waterDepth,homeKopjes,worldKopje,fillKopje,denCave,cubState:()=>cub,kopjeNear,CUB_HOME,chunkRng,sightAt,W:()=>W,startFlee,unpause:()=>{G.paused=false;},dayF:()=>dayF,fogFar:()=>scene.fog.far,ctx:()=>context(),maxHp,paused:()=>G.paused,S:()=>S,P,animals,step,updateUI,doContext,startRaid,cub,hurtPlayer,respawn,gainXp,doPounce,doClimb,doRoar,hitAnimal,toggleMenu,toggleSkills,resetSkills,startBite,biteHit,H,visibility,lineOfSight,addSight,hearR,startEvent,endEvent,EV,updateEvents,eventOn,inGrass,patches,updateAnimal,WORLD,kidOf,kidsOf,tickKids,updateLife,playerSeeks,canSwitchFor,markTaken,cubFollowContext,cubLearn,updateFollowers,followers,learnOf,canSwitch,woundTick,forgetWounds,resetMates,inheritTrait,goalEvent,newGoals,togglePounce,pounceRun,raider:()=>G.raider,setQ:q=>{quality=q;applyQuality();},dead:()=>P.dead,frame,makePlayer,players,stepPlayer,readControls,updateCoop,hurtPlayer,copyLeopard,maxHpOf:maxHp,related,canPair,pairPlayers,mateBecomeCub,updateCub,becomeCub,ensureKin,newId,warnArrows,updateFamily,fam,mateContext,mateContextInfo,makeCarcass,takeMeat,updateEating,carcassContext,updateDrag,carcassToTree,nearCarcass,endCarcass,updateCoopHud,sleepOnTree,sleepingNow:()=>sleeping,PONDS,drinkContext,updateDrinking,hungerRate,crocStep,BURROWS,updateLexicon,lexIds,fowl,oxen,fowlSpots,oxpeckerSpots,vultureSpots,TROOPS,troopOf,updateBaboons,eleThreat,WATER_D,hippoThreat,MOUNDS,termiteSense,spawnSmallGame,worldHerds,dryness};';
+const body=code+'\n;globalThis.__trees=trees;globalThis.__T={PONDS,patches,trailsNear,trailTo,trailStep,saltNear,fillProps,fillTrails,leaveBones,thornAt,assistBite,disconnectPlayer,pollCoop,leavePlayer,G,makeTree,fillPlants,riverNear,riverDepth,riverEdge,lakePond,RIV_LAKE,RIV_HEAD,fordX,fillRiver,RIV_SWIM,pondAt,worldPond,moveAnimal,samePond,waterDepth,homeKopjes,worldKopje,fillKopje,denCave,cubState:()=>cub,kopjeNear,CUB_HOME,chunkRng,sightAt,W:()=>W,startFlee,unpause:()=>{G.paused=false;},dayF:()=>dayF,fogFar:()=>scene.fog.far,ctx:()=>context(),maxHp,paused:()=>G.paused,S:()=>S,P,animals,step,updateUI,doContext,startRaid,cub,hurtPlayer,respawn,gainXp,doPounce,doClimb,doRoar,hitAnimal,toggleMenu,toggleSkills,resetSkills,startBite,biteHit,H,visibility,lineOfSight,addSight,hearR,startEvent,endEvent,EV,updateEvents,eventOn,inGrass,patches,updateAnimal,WORLD,kidOf,kidsOf,tickKids,updateLife,playerSeeks,canSwitchFor,markTaken,cubFollowContext,cubLearn,updateFollowers,followers,learnOf,canSwitch,woundTick,forgetWounds,resetMates,inheritTrait,goalEvent,newGoals,togglePounce,pounceRun,raider:()=>G.raider,setQ:q=>{quality=q;applyQuality();},dead:()=>P.dead,frame,makePlayer,players,stepPlayer,readControls,updateCoop,hurtPlayer,copyLeopard,maxHpOf:maxHp,related,canPair,pairPlayers,mateBecomeCub,updateCub,becomeCub,ensureKin,newId,warnArrows,updateFamily,fam,mateContext,mateContextInfo,makeCarcass,takeMeat,updateEating,carcassContext,updateDrag,carcassToTree,nearCarcass,endCarcass,updateCoopHud,sleepOnTree,sleepingNow:()=>sleeping,PONDS,drinkContext,updateDrinking,hungerRate,crocStep,BURROWS,updateLexicon,lexIds,fowl,oxen,fowlSpots,oxpeckerSpots,vultureSpots,TROOPS,troopOf,updateBaboons,eleThreat,WATER_D,hippoThreat,MOUNDS,termiteSense,spawnSmallGame,worldHerds,dryness,OLD_DEN,homeDen,oldDens,eldersAlive,elders,updateElders,denQuest,denGap,denXp,context,findAt,findsAround,updateFinds,knownFinds,placeAnimal,famPlace,famRole};';
 new Function(...Object.keys(g), body)(...Object.values(g));
 const T=globalThis.__T; const rnd2=()=>Math.random()*8-4; const localStorageDump=()=>ls['jaguar-lines'];
 els.btnPlay.onclick();
@@ -804,6 +804,46 @@ function freeSpot(){
     console.log('See: Radius '+sg.R.toFixed(0)+' m, '+lc.length+' Krokodile, '+added.filter(a=>a.sp.hippo).length+' Nilpferde; Gefälle im Mittel '+(drop/segs).toFixed(1)+' m je Abschnitt'); }
   console.log('Fluss: Furten alle 210 m (Tiefe '+T.riverDepth(fx,zc(fx)).toFixed(2)+' m, Gumpe '+T.riverDepth(deepX,zc(deepX)).toFixed(1)+' m), schwimmen, trinken, Herde quert an der Furt, '+crocs+' Krokodile an Furten und Gumpen');
 }
+// Auszug: eigener Bau weit weg, Eltern bleiben zurück, Belohnung einmal je Leopard; Besuch bei den Eltern; Funde
+{ const assert=require('node:assert/strict'), P=T.P, S=T.S(), trees=globalThis.__trees, snap=JSON.stringify(S), others=T.players.filter(p=>p!==P);
+  T.G.raider=null; T.G.raidT=1e9; T.endEvent(); T.EV.next=1e9; for(const o of others){ o.L.id=o.L.id||T.newId(); }
+  T.unpause(); if(T.dead()) T.respawn();
+  Object.assign(S,{den:undefined,dens:[],founders:[],cub:null,preg:0,partner:true,p1:true,p2:true,gen:2,lvl:7,xp:0,pts:0,day:5}); delete S.den; T.ensureKin(S);
+  for(const i of [0,1,2]) T.famPlace(T.fam[i],8,6,{albino:false,melan:false,l:1,s:1,sn:1,ss:1});
+  let site=null; for(let cx=8;cx<60&&!site;cx++) for(let cz=-20;cz<20&&!site;cz++){ const k=T.worldKopje(cx,cz); if(k&&!k.small) site={cx,cz,k}; }
+  const chunk={cx:site.cx,cz:site.cz,content:[]}; if(!trees.some(t=>t&&t.kopje===site.k)) T.fillKopje(chunk);
+  const ci=trees.findIndex(t=>t&&t.kopje===site.k&&t.cave), c=trees[ci];
+  const enter=()=>{ S.tod=0.5; P.x=c.x; P.z=c.z; P.tree=ci; P.safe=true; P.climbT=1; P.pounce=0; P.drag=null; P.dead=false; }, lab=()=>{ const x=T.context(); return x&&x.label; };
+  enter(); assert.equal(lab(),'Eigener Bau ab Stufe 8'); T.context().fn(); assert.ok(!S.den,'zu jung und trotzdem umgezogen');
+  S.lvl=8; S.cub={full:70,grow:0.1,hp:1,trait:'',n:1,gen:3,parents:[S.id],fur:null,kids:{1:{full:70,hp:1,grow:0.1,stage:0,trait:'',gen:3,parents:[S.id],fur:null}}};
+  assert.equal(lab(),'Umzug erst ohne Junge im Bau'); S.cub=null;
+  P.tree=null; P.safe=false; P.x=300; P.z=0; { const q=T.denQuest(); assert.ok(q&&T.denGap(q.x,q.z)>=300,'kein Wegweiser zur Höhle'); }
+  enter(); const pts0=S.pts, mates=others.map(o=>o.L.pts||0); assert.equal(lab(),'Eigenen Bau gründen'); T.context().fn();
+  assert.ok(S.den&&Math.hypot(T.CUB_HOME.x-c.x,T.CUB_HOME.z-c.z)<3,'kein eigener Bau'); assert.equal(S.pts,pts0+1,'kein Punkt'); others.forEach((o,i)=>assert.equal(o.L.pts,mates[i]+1,'Mitspieler ohne Punkt'));
+  assert.ok(!S.p1&&!S.p2&&S.partner,'Eltern nicht zurückgeblieben oder Partner weg'); assert.equal(S.dens.length,1); assert.ok(S.dens[0].start&&S.dens[0].p[0]&&S.dens[0].p[1]);
+  assert.equal(T.denXp(P),1.15,'kein Bonus am eigenen Bau'); assert.equal(T.denQuest(),null,'Aufgabe bleibt nach dem Gründen stehen');
+  const op=others.map(o=>[o,o.x,o.z]); others.forEach(o=>{ o.x=c.x+4; o.z=c.z+4; });
+  P.tree=null; P.safe=false; P.x=c.x+c.out[0]*6; P.z=c.z+c.out[1]*6; for(let i=0;i<200;i++){ P.dead=false; P.hp=T.maxHp(); T.updateFamily(0.1); T.updateAnimal(T.fam[0],0.1); }
+  assert.ok(Math.hypot(T.fam[0].x-c.x,T.fam[0].z-c.z)<60,'Partner ist nicht am neuen Bau geblieben');
+  assert.ok(T.fam.slice(3).every(a=>Math.hypot(a.x-P.x,a.z-P.z)<340),'keine wilden Leoparden weit draußen');
+  // Besuch bei den Eltern: sicher, einmal am Tag Futter, Raubtiere fliehen
+  others.forEach(o=>{ o.x=9000; }); P.x=T.OLD_DEN.x-3; P.z=T.OLD_DEN.z-2; S.hunger=20; S.day=6; const pred=T.animals.find(a=>a.sp.id==='hyena')||T.animals.find(a=>a.sp.pred&&!a.sp.croc&&!a.sp.friend&&!a.sp.snake); Object.assign(pred,{dead:false,ev:null,held:null,state:'chase',x:P.x+10,z:P.z});
+  T.updateElders(0.5); assert.equal(T.elders.length,2,'Eltern sind nicht da'); assert.equal(S.hunger,70,'kein Futter bei den Eltern'); assert.equal(pred.state,'flee','Raubtier traut sich zu den Eltern');
+  const hp=P.hp; T.hurtPlayer(20,pred); assert.equal(P.hp,hp,'bei den Eltern nicht sicher'); S.hunger=20; T.updateElders(0.5); assert.equal(S.hunger,20,'zweimal am Tag Futter');
+  P.x=T.OLD_DEN.x+60; T.updateElders(0.1); assert.ok(!P.guest);
+  others.forEach(o=>{ o.x=9000; });
+  S.gen=4; T.updateElders(0.1); assert.equal(T.elders.length,0,'Eltern leben ewig'); assert.ok(!T.eldersAlive(S.dens[0]));
+  // Nächste Generation: kein Bonus mehr am geerbten Bau, darf selbst ausziehen; zurück zum Startbau ist kein neuer Bau
+  S.gen=3; S.id=T.newId(); P.x=c.x; P.z=c.z; assert.equal(T.denXp(P),1); assert.ok(T.denQuest()===null||T.denGap(T.denQuest().x,T.denQuest().z)>=300);
+  const hi=trees.findIndex(t=>t&&t.cave&&Math.hypot(t.x+t.out[0]*2.2-T.OLD_DEN.x,t.z+t.out[1]*2.2-T.OLD_DEN.z)<1.5), h=trees[hi]; P.tree=hi; P.safe=true; P.climbT=1; P.x=h.x; P.z=h.z; S.p1=S.p2=false; const p2=S.pts;
+  assert.equal(lab(),'Zurück in den alten Bau ziehen'); T.context().fn(); assert.ok(!S.den&&S.pts===p2,'Rückkehr zählt als neuer Bau'); assert.ok(S.p1&&S.p2,'Eltern nach der Rückkehr nicht da'); assert.equal(S.dens.length,1); assert.equal(S.dens[0].g0,2);
+  // Funde: nicht im Startgebiet, einmalig Erfahrung
+  let n=0; const kinds={}; for(let i=-6;i<=6;i++) for(let j=-6;j<=6;j++){ const f=T.findAt(i,j); if(f){ n++; kinds[f.kind]=(kinds[f.kind]||0)+1; assert.ok(Math.hypot(f.x,f.z)>T.WORLD+50); assert.ok(!T.kopjeNear(f.x,f.z,f.r)); } }
+  assert.ok(n>90&&Object.keys(kinds).length===3,'zu wenige Funde: '+n);
+  const f=T.findsAround(700,0,448)[0]; S.finds={}; P.tree=null; P.x=f.x; P.z=f.z; const xp0=S.xp, l0=S.lvl; T.updateFinds(1); assert.ok(S.xp>xp0||S.lvl>l0,'keine Erfahrung für den Fund'); assert.equal(T.knownFinds().length,1);
+  const xp1=S.xp; T.updateFinds(1); assert.equal(S.xp,xp1,'Fund zählt doppelt');
+  chunk.content.forEach(it=>it.drop()); for(const k of Object.keys(S)) delete S[k]; Object.assign(S,JSON.parse(snap)); P.x=2; P.z=2; P.tree=null; P.safe=false; for(const [o,x,z] of op){ o.x=x; o.z=z; }
+  console.log('Auszug: eigener Bau '+Math.round(Math.hypot(c.x,c.z))+' m weit weg, Eltern bleiben und versorgen Besucher; Funde: '+JSON.stringify(kinds)); }
 console.log('ALL OK');
 
 // Controllerverlust: Frist, Wiederverbindung und endgültiges Entfernen.
@@ -918,7 +958,7 @@ console.log('Ereignis-Auswahl und Feuerpause OK');
   console.log('Kleintiere: '+green+' grüne Abschnitte mit '+mice+' Mäusen OK'); }
 // Tiere untereinander: Beute flieht vor Raubtieren, Schakal weicht dem Löwen, hungriger Löwe jagt und frisst
 { const assert=require('node:assert/strict'), T=globalThis.__T, P=T.P; P.dead=false; P.tree=null; P.safe=true;
-  const find=id=>T.animals.find(a=>a.sp.id===id&&!a.dead&&!a.juv&&!a.ev&&!a.world)||T.animals.find(a=>a.sp.id===id&&!a.dead&&!a.juv&&!a.world);
+  const find=id=>T.animals.find(a=>a.sp.id===id&&!a.dead&&!a.juv&&!a.ev&&!a.world)||T.animals.find(a=>a.sp.id===id&&!a.dead&&!a.juv&&!a.world)||(a=>{ if(a.carc) T.endCarcass(a); return Object.assign(a,{dead:false,hp:a.sp.hp,ev:null,held:null,wound:null}); })(T.animals.find(a=>a.sp.id===id&&!a.juv&&!a.world));   // im Test davor erlegt
   const lion=find('lion'), jack=find('jack'), deer=find('deer');
   const keep=T.animals.map(a=>[a,a.x,a.z,a.state,a.dead]);
   for(const a of T.animals) if(a!==lion&&a!==jack&&a!==deer&&!a.dead){ a.x+=5000; a.z+=5000; }   // die anderen aus dem Weg

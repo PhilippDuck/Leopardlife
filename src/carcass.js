@@ -3,7 +3,9 @@ import { animals } from './animals.js';
 import { snd } from './audio.js';
 import { DIFF, FOOD, ICOL, TRAITS, ico } from './data.js';
 import { dropOrbs, meatOrbs, puff } from './effects.js';
-import { FOOD_MAX, denCave } from './family.js';
+import { CUB_HOME, FOOD_MAX, denCave, homeDen } from './family.js';
+import { eldersAlive, oldDens } from './dens.js';
+import { knownFinds } from './finds.js';
 
 import { animLegs, furColor, furName } from './models.js';
 import { P, players } from './player.js';
@@ -168,8 +170,22 @@ function archiveLine(){
 }
 const hex6=n=>'#'+n.toString(16).padStart(6,'0');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/** Ahnen-Karte: alle Baue der Linie (Zahl = Generation, die ihn gegründet hat), der Weg dazwischen, Funde und du. Norden ist oben. */
+function renderDenMap(){
+  const cur=homeDen(), old=oldDens(), dens=old.concat(/** @type {any} */({x:CUB_HOME.x,z:CUB_HOME.z,g0:(cur&&cur.g0)||1,now:true})), fs=knownFinds();
+  const pts=[...dens,...fs,{x:P.x,z:P.z}], xs=pts.map(p=>p.x), zs=pts.map(p=>p.z), span=Math.max(500,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))*1.25;
+  const cx=(Math.max(...xs)+Math.min(...xs))/2, cz=(Math.max(...zs)+Math.min(...zs))/2, W=320, X=x=>((x-cx)/span*W+W/2).toFixed(1), Y=z=>((z-cz)/span*W+W/2).toFixed(1);
+  const step=[50,100,200,250,500,1000,2000,5000].find(v=>v/span*W>40)||10000;
+  let h='<rect width="'+W+'" height="'+W+'" rx="10" fill="#4d5a31"/>';
+  h+='<polyline points="'+dens.map(d=>X(d.x)+','+Y(d.z)).join(' ')+'" fill="none" stroke="#f2b84b" stroke-width="2" stroke-dasharray="5 5" opacity=".7"/>';
+  h+=fs.map(f=>'<text x="'+X(f.x)+'" y="'+Y(f.z)+'" fill="#ffd27a" font-size="13" text-anchor="middle" dominant-baseline="central">★<title>'+esc(f.n)+'</title></text>').join('');
+  h+=dens.map(d=>{ const x=X(d.x), y=Y(d.z), col=/** @type {any} */(d).now?'#f2b84b':eldersAlive(d)?'#ff9ad0':'#b9b7a6'; return '<g transform="translate('+x+' '+y+')"><circle r="14" fill="#14100c" opacity=".75"/><path d="M-9 -1L0 -10L9 -1H7V8H-7V-1Z" fill="'+col+'"/><text y="4" font-size="9" font-weight="bold" text-anchor="middle" fill="#14100c">'+d.g0+'</text></g>'; }).join('');
+  h+='<circle cx="'+X(P.x)+'" cy="'+Y(P.z)+'" r="4.5" fill="#fff" stroke="#000"/><text x="'+(W-14)+'" y="18" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">N</text>';
+  h+='<path d="M12 '+(W-12)+'h'+(step/span*W).toFixed(1)+'" stroke="#fff" stroke-width="2"/><text x="12" y="'+(W-18)+'" fill="#fff" font-size="10">'+(step>=1000?step/1000+' km':step+' m')+'</text>';
+  $('bookMap').innerHTML='<svg viewBox="0 0 '+W+' '+W+'" style="width:100%;max-width:420px;display:block">'+h+'</svg><div style="font-size:12px;color:var(--mut);margin:4px 0 8px"><b style="color:#f2b84b">⌂</b> euer Bau · <b style="color:#ff9ad0">⌂</b> hier leben noch Eltern: sicherer Ort, einmal am Tag Futter · <b style="color:#b9b7a6">⌂</b> verlassen · <b style="color:#ffd27a">★</b> Funde ('+fs.length+') · weiß: du. Die Zahl ist die Generation, die den Bau gegründet hat.</div>';
+}
 function renderBook(){
-  renderTree();
+  renderTree(); renderDenMap();
   const row=(e,me)=>{ const col=e.f?furColor(0xe0a23c,e.f):0xe0a23c;
     return '<div class="anc"><span class="sw" style="background:'+hex6(col)+'"></span><div><b>Generation '+e.g+(me?' · du':'')+(e.w?' · '+esc(e.w):'')+'</b>'+
       '<small>Stufe '+e.l+' · Fell: '+esc(furName(e.f))+' · '+e.k+' Beutetier'+(e.k===1?'':'e')+'</small>'+

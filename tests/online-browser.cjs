@@ -261,6 +261,13 @@ const browsers=[]; let relay; const errors=[];
     const t0=performance.now(); w.updateNetWorld(0.05,1e12+i*1000); t+=performance.now()-t0; } return t/40; });
   console.log('Gastgeber: ein Stand aller Tiere kostet '+ms.toFixed(2)+' ms');
 
+  // Auszug des Gastgebers: Sein Bau gilt auch für den Gast (Bau-Zeichen, Erwachen, Junge)
+  await A.evaluate(async()=>{ const S=(await import('./src/save.js')).S; S.den={x:640,z:-420,ox:0,oz:1,reg:'savanne',g0:2}; });
+  await until(B,async()=>{ const F=await import('./src/family.js'); return Math.hypot(F.CUB_HOME.x-640,F.CUB_HOME.z+420)<1&&Math.hypot(F.spawnSpot().x-640,F.spawnSpot().z+420)<5; },15000);
+  await A.evaluate(async()=>{ delete (await import('./src/save.js')).S.den; });
+  await until(B,async()=>(await import('./src/family.js')).CUB_HOME.x===7,15000);
+  console.log('Bau des Gastgebers gilt auch bei B');
+
   // Verbindungsabbrüche: Erst reißt die Leitung des Gastgebers, dann die des Gastes. Beide finden von selbst in denselben Raum zurück
   const cut=async who=>{ const r=relay.rooms.get(room); const id=await who.evaluate(()=>window.__leopard.net.id); r.peers.get(id).terminate(); return id; };
   const idA0=await cut(A);

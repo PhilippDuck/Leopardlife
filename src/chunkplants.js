@@ -2,9 +2,11 @@
 import { CHUNK } from './chunks.js';
 import { scene } from './engine.js';
 import { H, WORLD, dryness, pondAt, addCol, addSight, removeCol, removeSight, registerCull, unregisterCull } from './terrain.js';
-import { rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
+import { rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, makeGiantTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
 import { isGrassClear } from './grasszones.js';
 import { kopjeNear } from './kopjesites.js';
+import { FIND_CELL, findAt, findNear } from './findsites.js';
+import { seeded } from './noise.js';
 import { claimSpot, takeSpot } from './spots.js';
 import { reedMesh, reedPatches, reedSpots } from './reeds.js';
 import { players } from './player.js';
@@ -19,7 +21,7 @@ function fillPlants(chunk){
   const rng=chunk.rng, slots=[], cleanup=[], own=chunk.key;   // own: belegte Plätze dieses Abschnitts (spots.js)
   const ox=chunk.cx*CHUNK, oz=chunk.cz*CHUNK;
   const place=(margin)=>({x:ox+margin+rng()*(CHUNK-2*margin),z:oz+margin+rng()*(CHUNK-2*margin)});
-  const outside=p=>Math.hypot(p.x,p.z)>WORLD+5&&!pondAt(p.x,p.z,1.5)&&!kopjeNear(p.x,p.z,2);
+  const outside=p=>Math.hypot(p.x,p.z)>WORLD+5&&!pondAt(p.x,p.z,1.5)&&!kopjeNear(p.x,p.z,2)&&!findNear(p.x,p.z,2);
   function show(mesh){
     scene.add(mesh);
     const cull=registerCull(mesh,ox+CHUNK/2,oz+CHUNK/2,55);
@@ -31,8 +33,11 @@ function fillPlants(chunk){
   }
   const stems=Array.from({length:3},()=>place(4)).filter(outside)
     .filter((p,i,a)=>a.slice(0,i).every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=TREE_GAP));   // Stämme nicht ineinander
-  if(stems.length){
+  // Fund in diesem Abschnitt: Riesenakazie (mit eigenem Zufall, damit die übrigen Pflanzen gleich bleiben)
+  const find=findAt(Math.floor(ox/FIND_CELL),Math.floor(oz/FIND_CELL)), giant=find&&find.kind==='tree'&&Math.floor(find.x/CHUNK)===chunk.cx&&Math.floor(find.z/CHUNK)===chunk.cz?find:null;
+  if(stems.length||giant){
     const generated=stems.map(({x,z})=>makeTree({x,z,sav:dryness(x,z)>0.45},rng));
+    if(giant) generated.push(makeGiantTree(giant.x,giant.z,seeded(giant.seed)));
     // Je Teil-Sorte ein Instanz-Modell (Zylinder, Laubballen, Baummodell …)
     const parts=generated.flatMap(t=>t.parts), meshes={}, counts={};
     for(const part of parts) counts[part.kind]=(counts[part.kind]||0)+1;

@@ -7,6 +7,8 @@ import { SPECIES } from './data.js';
 import { clockStr, dayF } from './daynight.js';
 import { camera, windMulDir, windU } from './engine.js';
 import { CUB_HOME, FOOD_MAX, context, cub, seekT } from './family.js';
+import { denQuest, eldersAlive, oldDens } from './dens.js';
+import { findHint, knownFinds } from './finds.js';
 import { padUI } from './gamepad.js';
 import { renderGoals } from './goals.js';
 import { tapLearned, touchUI } from './input.js';
@@ -248,6 +250,17 @@ function drawRadar(p=P,cv=/** @type {HTMLCanvasElement} */(hEl(p,'rc')),ctx=p===
     rc.fillStyle='rgba(20,16,10,.75)'; rc.beginPath(); rc.arc(0,0,u*1.55,0,6.283); rc.fill();
     rc.fillStyle='#f2b84b'; rc.beginPath(); rc.moveTo(-u,-0.1*u); rc.lineTo(0,-u); rc.lineTo(u,-0.1*u); rc.closePath(); rc.fill();
     rc.fillRect(-0.7*u,-0.1*u,1.4*u,0.95*u); rc.fillStyle='rgba(20,16,10,.9)'; rc.fillRect(-0.2*u,0.3*u,0.4*u,0.55*u); rc.restore(); }
+  // Weitere Zeichen: verlassene Baue (kleines Haus mit Generation), nächste Höhle für einen eigenen Bau, Funde.
+  // Außerhalb der Reichweite stehen sie am Rand – von den alten Bauen nur die zwei nächsten, damit es übersichtlich bleibt
+  { const mark=(x,z,u,rim,fn)=>{ let dx=x-p.x, dz=z-p.z; const d=Math.hypot(dx,dz), m=R*0.8; if(d>m){ if(!rim) return; dx*=m/d; dz*=m/d; }
+      rc.save(); rc.translate(dx*k,dz*k); rc.rotate(-p.cam.yaw); rc.fillStyle='rgba(20,16,10,.7)'; rc.beginPath(); rc.arc(0,0,u*1.5,0,6.283); rc.fill(); fn(u); rc.restore(); };
+    const txt=(t,u,col,y=0.08)=>{ rc.fillStyle=col; rc.font='bold '+Math.round(u*1.7)+'px sans-serif'; rc.textAlign='center'; rc.textBaseline='middle'; rc.fillText(t,0,u*y); };
+    const far=d=>Math.hypot(d.x-p.x,d.z-p.z);
+    oldDens().sort((a,b)=>far(a)-far(b)).forEach((d,i)=>mark(d.x,d.z,8*sc,i<2,u=>{ rc.fillStyle=eldersAlive(d)?'#ff9ad0':'#b9b7a6'; rc.beginPath(); rc.moveTo(-u*1.1,-0.1*u); rc.lineTo(0,-u*1.1); rc.lineTo(u*1.1,-0.1*u); rc.lineTo(u*0.8,-0.1*u); rc.lineTo(u*0.8,u); rc.lineTo(-u*0.8,u); rc.lineTo(-u*0.8,-0.1*u); rc.closePath(); rc.fill();
+      rc.fillStyle='#1a140c'; rc.font='bold '+Math.round(u*1.1)+'px sans-serif'; rc.textAlign='center'; rc.textBaseline='middle'; rc.fillText(String(d.g0),0,u*0.42); }));
+    const q=p===P||p.L.lvl>=8?denQuest():null; if(q) mark(q.x,q.z,8.5*sc,true,u=>{ rc.fillStyle='#8ad4ef'; rc.beginPath(); rc.arc(0,u*0.75,u*0.95,Math.PI,0); rc.closePath(); rc.fill(); rc.fillStyle='#14100c'; rc.beginPath(); rc.arc(0,u*0.75,u*0.45,Math.PI,0); rc.closePath(); rc.fill(); });
+    for(const f of knownFinds()) mark(f.x,f.z,6*sc,false,u=>txt('★',u,'#ffd27a'));
+    const fh=findHint(p); if(fh) mark(fh.x,fh.z,7.5*sc,true,u=>txt('?',u,'#ffd27a')); }
   { const f=followerOf(p); if(f){ let dx=f.x-p.x, dz=f.z-p.z, d=Math.hypot(dx,dz), u=5.5*sc;
     if(d<=R){ rc.fillStyle='#ff7ab8'; rc.beginPath(); rc.arc(dx*k,dz*k,4.5*sc,0,6.283); rc.fill(); }
     else { const r=R*0.8; dx=dx/d*r; dz=dz/d*r; rc.save(); rc.translate(dx*k,dz*k); rc.rotate(Math.atan2(dz,dx));

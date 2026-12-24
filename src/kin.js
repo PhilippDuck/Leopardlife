@@ -1,6 +1,6 @@
 // LeoLife – Partner und Elterntiere am Bau: verteidigen, Futter bringen, beschützen; Wechsel ins Junge.
 import { gainXp } from './actions.js';
-import { animals } from './animals.js';
+import { animals, placeAnimal } from './animals.js';
 import { snd } from './audio.js';
 import { REGIONS, TRAITS } from './data.js';
 import { puff } from './effects.js';
@@ -97,7 +97,10 @@ function famStep(a,dt,role){
   }
   a.g.position.set(a.x,H(a.x,a.z),a.z);
 }
+let wildT=0;
 function updateFamily(dt){
+  // Wilde Leoparden, die weit hinter allen Spielern zurückgeblieben sind, tauchen in deren Nähe neu auf
+  wildT-=dt; if(wildT<=0){ wildT=3; for(const a of fam.slice(3)) if(!players.some(p=>Math.hypot(p.x-a.x,p.z-a.z)<330)) placeAnimal(a); }
   for(let i=0;i<3;i++){ const a=fam[i], r=famRole(i); if(r&&!a.famOn) famPlace(a,CUB_HOME.x+rnd(-9,9),CUB_HOME.z+rnd(-9,9),S.famFur&&S.famFur[i]); if(!r) a.famOn=false; }
   // Elterntiere bringen jungen Spielern ab und zu Beute: dem hungrigsten, das nächste freie Elterntier läuft los
   const kids=youngPlayers();

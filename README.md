@@ -80,6 +80,8 @@ Kein Build-Schritt: Der Browser lädt die Dateien direkt. three.js (r128, MIT-Li
 | `src/input.js` | Eingabe über Tastatur, Maus und Touch, Umschalten der Anzeige je nach zuletzt benutzter Eingabe |
 | `src/kin.js` | Partner und Elterntiere am Bau: verteidigen, Futter bringen, beschützen; Wechsel ins Junge |
 | `src/kopje.js` | Felsplateaus und kleine Felsgruppen: Granitblöcke mit flacher Oberseite (Plateaus mit Höhle, im Startgebiet mit Höhlenraum darunter), Klettern und Höhle über die Baumliste, nachgeladen in der weiten Welt |
+| `src/dens.js` | Auszug und Elternbaue: eigener Bau ab 300 m, Eltern bleiben am alten Bau, Wegweiser zur nächsten Höhle |
+| `src/findsites.js`, `src/finds.js` | Funde in der weiten Welt (Riesenakazie, Elefantenfriedhof, Steinkreis): Lage, Aufbau, Entdecken |
 | `src/kopjesites.js` | Lage und Größe der Felsplateaus und Felsgruppen im Startgebiet und in der weiten Welt (Pflanzen weichen ihnen aus) |
 | `src/kinship.js` | Verwandtschaft und Familie im gemeinsamen Spiel: wer mit wem verwandt ist, Spieler als Paar, Wurf mit einem Jungen je Spieler |
 | `src/life.js` | Lebenslauf: Hunger, Durst, Altern, Fressen aus dem Vorrat |

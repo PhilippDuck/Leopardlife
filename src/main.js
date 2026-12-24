@@ -49,6 +49,8 @@ import { fillPlants } from './chunkplants.js';
 import { fillKopje } from './kopje.js';
 import { fillProps } from './props.js';
 import { fillTrails } from './trails.js';
+import { fillFinds, updateFinds } from './finds.js';
+import { updateElders } from './dens.js';
 import { updateSpray } from './groundfx.js';
 import { fillRiver } from './river.js';
 import { onChunkFill } from './chunks.js';
@@ -73,6 +75,7 @@ onChunkFill(fillPlants);
 onChunkFill(fillKopje);
 onChunkFill(fillProps);
 onChunkFill(fillTrails);
+onChunkFill(fillFinds);
 onChunkFill(fillRiver);
 initializeBurrowHomes();
 document.querySelectorAll('[data-app-version]').forEach(el=>{ el.textContent='Version '+APP_VERSION; });
@@ -134,6 +137,7 @@ function step(dt){
   for(const p of players) readControls(p,dt);
   for(const p of players) if(!p.dead) stepPlayer(p,dt);
   for(const p of players){ updateEating(p,dt); updateDrinking(p,dt); updateDrag(p,dt); }
+  updateElders(dt);
   updateBite(dt);
   updateTutorial(dt);
   updateCoop(dt);
@@ -141,7 +145,7 @@ function step(dt){
   updateWeather(dt);
   // Gast im Online-Spiel: Tiere (außer der eigenen Familie), Paviantrupps und Ereignisse berechnet der Gastgeber (networld.js)
   for(let i=0;i<animals.length;i++){ const a=animals[i]; if(!NET_GUEST||a.sp.friend) updateAnimal(a,dt); }
-  updateBirds(dt); updateWildBirds(dt); if(!NET_GUEST) updateBaboons(dt); updateInsects(dt); updateLexicon(dt); updateVenom(dt); updateExplore(dt);
+  updateBirds(dt); updateWildBirds(dt); if(!NET_GUEST) updateBaboons(dt); updateInsects(dt); updateLexicon(dt); updateVenom(dt); updateExplore(dt); updateFinds(dt);
   if(NET_GUEST) guestEvents(dt); else updateEvents(dt);
   updateWatchers();
   setListeners(players.map(p=>({x:p.x,z:p.z,yaw:p.cam.yaw}))); updateCalls(dt);

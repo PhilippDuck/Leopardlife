@@ -8,6 +8,7 @@ import { toast } from './ui.js';
 import { $ } from './util.js';
 import { tutActive, tutEvent } from './tutorial.js';
 import { players } from './player.js';
+import { denQuest } from './dens.js';
 
 /* ---------- Tagesziele ---------- */
 // Zu jedem Sonnenaufgang drei neue Aufgaben; jede bringt einen Teil der nächsten Stufe als Bonus-Erfahrung.
@@ -71,14 +72,16 @@ let goalHtml='', bump=null, bumpT=0;
 function renderGoals(){
   const el=$('goalBox'); if(!S.goals) newGoals();
   if(tutActive()){ el.style.display='none'; return; }   // während der Einführung nur eine Aufgabe auf einmal
+  // Freiwillige Aufgabe ausgewachsener Leoparden: eigener Bau (dens.js)
+  const dq=denQuest(), qh=dq?'<div class="gh" style="color:#f2b84b;margin-top:4px">Eigener Bau (freiwillig)</div><div class="gl"><span>○</span><span>Zieh in eine Höhle weit weg · '+Math.round(dq.d/10)*10+' m <i class="gx">+1 Punkt</i></span></div>':'';
   const L=S.goals.list, dn=L.filter(g=>g.done).length;
   if(bump){ bumpT=performance.now(); goalHtml=''; }
   const glow=performance.now()-bumpT<1200;
   // alle geschafft: nach dem kurzen Aufleuchten verschwinden die Tagesziele bis zum nächsten Morgen
-  if(dn>=L.length&&!glow){ el.style.display='none'; if(goalHtml){ goalHtml=''; el.innerHTML=''; } return; }
-  const h='<div class="gh">Tagesziele '+dn+'/'+L.length+'</div>'
+  if(dn>=L.length&&!glow&&!qh){ el.style.display='none'; if(goalHtml){ goalHtml=''; el.innerHTML=''; } return; }
+  const h=(dn>=L.length&&!glow?'':'<div class="gh">Tagesziele '+dn+'/'+L.length+'</div>'
     +L.map(g=>'<div class="gl'+(g.done?' done':'')+(glow&&g===bump?' bump':'')+'"><span>'+(g.done?'✓':'○')+'</span><span>'+g.text+(g.done||g.need<2?'':' ('+Math.floor(g.have)+'/'+g.need+')')
-      +' <i class="gx">+'+(g.xp||goalXp())+' EP</i></span></div>').join('');
+      +' <i class="gx">+'+(g.xp||goalXp())+' EP</i></span></div>').join(''))+qh;
   bump=null; if(!glow&&goalHtml.indexOf(' bump')>=0) goalHtml='';
   if(h!==goalHtml){ goalHtml=h; el.innerHTML=h; } el.style.display='block';
 }

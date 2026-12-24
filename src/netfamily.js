@@ -5,7 +5,11 @@ import { scene } from './engine.js';
 import { CUBSPEC, familyModels } from './family.js';
 import { animLegs, buildQuad } from './models.js';
 import { net, netSend, onNet } from './net.js';
-import { JAG, dropModel } from './player.js';
+import { CUB_HOME, homeDen, spawnSpot } from './family.js';
+import { loadAllNow } from './chunks.js';
+import { NET_GUEST } from './save.js';
+import { G } from './state.js';
+import { JAG, dropModel, players } from './player.js';
 
 /** Lage senden so oft (ms); Fell und Art alle FAM_PROFILE_MS */
 const FAM_MS=1000/6, FAM_PROFILE_MS=2000;
@@ -19,7 +23,7 @@ const shown=new Map();
 function sendFamily(now){
   if(now<famAt) return; famAt=now+FAM_MS;
   const list=familyModels();
-  if(now>=famProfAt){ famProfAt=now+FAM_PROFILE_MS; netSend({t:'fp',a:list.map(e=>[e.k,e.cub?1:0,e.fur||null])}); }
+  if(now>=famProfAt){ famProfAt=now+FAM_PROFILE_MS; if(net.role==='host'){ const h=homeDen(); netSend({t:'den',d:h?[h.x,h.z,h.ox||0,h.oz||1]:null}); } netSend({t:'fp',a:list.map(e=>[e.k,e.cub?1:0,e.fur||null])}); }
   netSend({t:'fm',a:list.map(e=>{ const g=e.g; return [e.k,famR2(g.position.x),famR2(g.position.y),famR2(g.position.z),famR2(g.rotation.y),famR2(g.scale.x),famR2(g.rotation.z)]; })});
 }
 function dropShown(k){ const e=shown.get(k); if(!e) return; dropModel(e.g); shown.delete(k); }
@@ -40,6 +44,20 @@ onNet('fm',m=>{
     e.buf.push({t:now,s}); if(e.buf.length>8) e.buf.shift(); e.seen=now; }
   for(const k of [...shown.keys()]) if(k.startsWith(m.from+':')&&!seen.has(k)) dropShown(k);   // nicht mehr zu sehen (z. B. Junges übernommen)
 });
+/* Bau des Gastgebers: Er gilt auch für die Gäste (dort erwachen sie, dort sind ihre Jungen). Wer gerade erst am alten Startplatz
+   angekommen ist, wird einmal dorthin gebracht – sonst wären Gastgeber und Gast nach einem Auszug hunderte Meter getrennt. */
+let denSeen=false, denMove=false;
+onNet('den',m=>{
+  if(!NET_GUEST||m.from!==net.host) return;
+  const d=m.d, ok=Array.isArray(d)&&d.length===4&&d.every(v=>typeof v==='number'&&Number.isFinite(v));
+  G.hostDen=ok?{x:d[0],z:d[1],ox:d[2],oz:d[3]}:null;
+  if(!denSeen){ denSeen=true; denMove=ok; }
+});
+function toHostDen(){
+  if(!denMove||!G.started||G.paused) return; denMove=false;
+  if(players.some(p=>Math.hypot(p.x,p.z)>60)||Math.hypot(CUB_HOME.x,CUB_HOME.z)<60) return;
+  const sp=spawnSpot(); players.forEach((p,i)=>{ p.tree=null; p.safe=false; p.x=sp.x+(i%2?1:-1)*Math.ceil(i/2)*2.2; p.z=sp.z; p.rot=sp.rot; }); loadAllNow();
+}
 const mixF=(a,b,u)=>a+(b-a)*u;
 function mixA(a,b,u){ let d=b-a; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2; return a+d*u; }
 function showFamily(dt,now){
@@ -62,7 +80,7 @@ function showFamily(dt,now){
 }
 /** Jedes Bild: eigene Familie senden, die der anderen bewegen */
 function updateNetFamily(dt,now){
-  const on=net.state==='online'&&net.peers.size>0;
+  const on=net.state==='online'&&net.peers.size>0; toHostDen();
   if(on) sendFamily(now);
   else if(shown.size){ for(const k of [...shown.keys()]) dropShown(k); return; }
   if(shown.size) showFamily(dt,now);

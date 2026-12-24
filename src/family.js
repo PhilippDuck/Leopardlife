@@ -8,7 +8,7 @@ import { keys } from './input.js';
 import { animLegs, buildQuad, furName, makeFur } from './models.js';
 import { P, START_ROT, dropModel, players } from './player.js';
 import { quality } from './quality.js';
-import { D, NET_GUEST, S, has, save, tlvOf } from './save.js';
+import { D, NET_GUEST, REG_ID, S, has, save, tlvOf } from './save.js';
 import { G } from './state.js';
 import { H } from './terrain.js';
 import { floatText, toast } from './ui.js';
@@ -25,12 +25,19 @@ import { canPair, ensureKin, litterLeaves, litterSize, newId, pairCandidate, pai
 import { DEN_CAP, SWITCH_AT, cubFollowContext, denCount, denFull, denKids, followerOf, followers, hasOwnCub, kidDies, kidOf, kidsOf, numOf, syncLitter, tickKids } from './cubfollow.js';
 import { drinkContext } from './thirst.js';
 import { fishContext } from './fish.js';
+import { DEN_FAR, DEN_LVL, denGap, foundDen, hasFounded, isFarMove, leaveOldDen, oldDenAt } from './dens.js';
 import { trees } from './vegetation.js';
 
 /* ---------- Familie: Partner, Junges, Futter, Überfälle ---------- */
 const FOOD_MAX=20, OLD_DEN={x:7,z:5};
-/** Bau der Jungen: der alte Bau im Startgebiet oder eine Höhle in einem Felsplateau (S.den) */
-const CUB_HOME={ get x(){ return S.den?S.den.x:OLD_DEN.x; }, get z(){ return S.den?S.den.z:OLD_DEN.z; } };
+/**
+ * Aktueller Bau, wenn er nicht der alte im Startgebiet ist, sonst null. Im Spielstand (S.den) mit Gebiet reg, Gründer-Generation g0
+ * und Gründern by. Gast im Online-Spiel: der Bau des Gastgebers (netfamily.js), denn die eigenen liegen in einer anderen Welt.
+ * @returns {{x:number,z:number,ox?:number,oz?:number,reg?:string,g0?:number,by?:string[]}|null}
+ */
+const homeDen=()=>NET_GUEST?G.hostDen||null:S.den&&(S.den.reg||'savanne')===REG_ID?S.den:null;
+/** Bau der Jungen: der alte Bau im Startgebiet oder eine Höhle in einem Felsplateau */
+const CUB_HOME={ get x(){ return (homeDen()||OLD_DEN).x; }, get z(){ return (homeDen()||OLD_DEN).z; } };
 const cub={x:CUB_HOME.x,z:CUB_HOME.z,tx:CUB_HOME.x,tz:CUB_HOME.z,t:0,ph:0,mewT:6,saveT:10,away:false};
 /** Höhle des Baus (Baum-Eintrag mit Raum, deren Vorplatz der Bauplatz ist), sonst null */
 let denIdx=-1;
@@ -41,10 +48,24 @@ function denCave(){
 }
 /** Platz vor der Höhle t (Baum-Eintrag einer Felsplateau-Höhle), an dem die Jungen spielen */
 const caveDen=t=>({x:t.x+t.out[0]*2.2,z:t.z+t.out[1]*2.2});
-/** Bau verlegen: in die Höhle t oder (null) zurück an den alten Platz. Die Jungen ziehen sofort mit. */
+/**
+ * Bau verlegen: in die Höhle t oder (null) zurück an den alten Platz. In der Nähe zieht die ganze Familie sofort mit.
+ * Weit weg (ab DEN_FAR) ist es ein Auszug: Die Eltern bleiben am alten Bau, nur der Partner kommt mit (dens.js).
+ */
 function moveDen(t){
-  if(t) S.den=Object.assign(caveDen(t),{ox:t.out[0],oz:t.out[1]}); else delete S.den;
+  let to=t?caveDen(t):{x:OLD_DEN.x,z:OLD_DEN.z}; if(Math.hypot(to.x-OLD_DEN.x,to.z-OLD_DEN.z)<4) t=null, to={x:OLD_DEN.x,z:OLD_DEN.z};
+  const far=isFarMove(to.x,to.z), back=oldDenAt(to.x,to.z), fresh=far&&!back&&denGap(to.x,to.z)>=DEN_FAR, was=homeDen(), first=fresh&&!hasFounded(S);
+  if(far) leaveOldDen();
+  if(back){   // zurück an einen früheren Bau: leben die Eltern dort noch, gehören sie wieder zur Familie
+    S.dens=S.dens.filter(d=>d!==back);
+    if(far&&(S.gen||1)<=back.g+1) back.p.forEach((f,i)=>{ if(f){ S[i?'p2':'p1']=true; famPlace(fam[i+1],to.x+rnd(-5,5),to.z+rnd(-5,5),f); } }); }
+  if(t){ S.den=Object.assign(to,{ox:t.out[0],oz:t.out[1],reg:REG_ID,g0:back?back.g0:fresh?S.gen||1:(was&&was.g0)||1});
+    const by=fresh?foundDen():!far&&was?was.by:null; if(by) S.den.by=by; }
+  else delete S.den;
+  if(far){ if(S.partner) famPlace(fam[0],CUB_HOME.x+rnd(-4,4),CUB_HOME.z+rnd(-4,4),S.famFur&&S.famFur[0]); for(const i of [1,2]) if(!S['p'+i]){ fam[i].famOn=false; fam[i].g.visible=false; } }
   cub.x=cub.tx=CUB_HOME.x; cub.z=cub.tz=CUB_HOME.z; cub.t=0; cub.inside=false; save(); snd.mew();
+  if(fresh){ snd.level(); const msg='Ihr habt einen eigenen Bau gegründet! '+(first?'+1 Punkt für Eigenschaften & Fähigkeiten. ':'')+'In seiner Nähe bekommst du 15 % mehr Erfahrung. Der alte Bau bleibt auf der Karte.';
+    toast(players.length>1?msg:msg.replace('Ihr habt','Du hast'),'#f2b84b'); return; }
   toast(t?'Die Höhle ist jetzt euer Bau – hier kommen die Jungen zur Welt und warten auf Beute.':'Der Bau ist wieder am alten Platz.','#ff9ad0');
 }
 /**
@@ -52,21 +73,27 @@ function moveDen(t){
  * bei einer Höhle als Bau ein paar Schritte vor ihrem Eingang, mit Blick hinaus. rot: Blickrichtung (wie p.rot).
  */
 function spawnSpot(){
-  if(!S.den) return {x:2,z:2,rot:START_ROT};
-  let ox=S.den.ox, oz=S.den.oz;
+  const h=homeDen(); if(!h) return {x:2,z:2,rot:START_ROT};
+  let ox=h.ox, oz=h.oz;
   if(ox==null){ const t=denCave(); if(t){ ox=t.out[0]; oz=t.out[1]; } }   // ältere Spielstände: Richtung aus der Höhle
-  if(ox==null) return {x:S.den.x-3,z:S.den.z-3,rot:START_ROT};
-  return {x:S.den.x+ox*2.5,z:S.den.z+oz*2.5,rot:Math.atan2(ox,oz)};
+  if(ox==null) return {x:h.x-3,z:h.z-3,rot:START_ROT};
+  return {x:h.x+ox*2.5,z:h.z+oz*2.5,rot:Math.atan2(ox,oz)};
 }
 /** Kontextaktion Bau verlegen für P (in einer Höhle bzw. am alten Bau), sonst null */
 function denContext(){
-  if(G.raider) return null;
+  if(G.raider||NET_GUEST) return null;   // Gast im Online-Spiel: der Bau gehört dem Gastgeber
   const t=P.tree!=null?trees[P.tree]:null;
   if(t&&t.cave&&P.safe&&P.climbT>=1){
     if(t===denCave()) return null;   // schon der Bau: nichts anbieten (zurück an den alten Platz geht nur dort)
-    const d=caveDen(t); if(Math.hypot(d.x-CUB_HOME.x,d.z-CUB_HOME.z)>1) return {label:'Bau in diese Höhle verlegen',fn:()=>moveDen(t)};
+    const d=caveDen(t); if(Math.hypot(d.x-CUB_HOME.x,d.z-CUB_HOME.z)<=1) return null;
+    if(!isFarMove(d.x,d.z)) return {label:'Bau in diese Höhle verlegen',fn:()=>moveDen(t)};
+    // Weit weg: Auszug. Geht erst ausgewachsen und nur, wenn keine Jungen im alten Bau warten
+    const no=S.lvl<DEN_LVL?['Eigener Bau ab Stufe '+DEN_LVL,'Einen eigenen Bau so weit weg kannst du gründen, wenn du ausgewachsen bist (Stufe '+DEN_LVL+').']:
+      denCount()>0?['Umzug erst ohne Junge im Bau','Im alten Bau warten noch Junge. Zieh sie erst groß oder nimm sie mit.']:null;
+    if(no) return canSleepNow()?null:{label:no[0],fn:()=>toast(no[1],'#f2b84b')};
+    return {label:oldDenAt(d.x,d.z)?'Zurück in den alten Bau ziehen':denGap(d.x,d.z)>=DEN_FAR?'Eigenen Bau gründen':'Bau in diese Höhle verlegen',fn:()=>moveDen(t)};
   }
-  if(S.den&&P.tree==null&&Math.hypot(P.x-OLD_DEN.x,P.z-OLD_DEN.z)<5) return {label:'Bau hierher zurückverlegen',fn:()=>moveDen(null)};
+  if(homeDen()&&P.tree==null&&!isFarMove(OLD_DEN.x,OLD_DEN.z)&&Math.hypot(P.x-OLD_DEN.x,P.z-OLD_DEN.z)<5) return {label:'Bau hierher zurückverlegen',fn:()=>moveDen(null)};
   return null;
 }
 let cubG=null;
@@ -309,4 +336,4 @@ function updateFamArrow(dt){
 
 export { offerText };
 export { spawnSpot, mateWild, nearestWild, playerSeeks, cubDies, nearCub, CUB_HOME, FOOD_MAX, context, cub, doContext, endRaid, raidStep, seekT, seeking, updateCub, updateFamArrow };
-export { denCave, CUBSPEC, familyModels, rebuildCub, feedCub };
+export { OLD_DEN, homeDen, denCave, CUBSPEC, familyModels, rebuildCub, feedCub };

@@ -114,6 +114,7 @@ const jagFor=lvl=>lvl<JUV_LVL?JAG_CUB:JAG;
  * @property {number} [fishTryAt] letzter Fangversuch beim Fischen (fish.js)
  * @property {boolean} [cubReadyNotice] Hinweis „Junges ist ausgewachsen“ schon gezeigt (life.js)
  * @property {number} [venom] Restdauer des Schlangengifts in Sekunden (snake.js)
+ * @property {boolean} [guest] zu Besuch am Elternbau: sicher (dens.js)
  * @property {boolean} [noTime] am Boden, aber ältere Spielversion ohne Restzeit (netcoop.js)
  * @property {boolean} [remote] nie bei eigenen Spielern: nur bei Einträgen anderer Geräte (netMates in coop.js)
  */

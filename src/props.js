@@ -7,6 +7,7 @@ import { scene, windU } from './engine.js';
 import { H, WORLD, addCol, addSight, dryness, registerCull, registerTile, removeCol, removeSight, tileOf, unregisterCull } from './terrain.js';
 import { patches, releaseTree, treeSlot, trees } from './vegetation.js';
 import { homeKopjes, kopjeNear, worldKopje } from './kopjesites.js';
+import { findNear } from './findsites.js';
 import { shoreDist } from './reeds.js';
 import { modelGeometry } from './meshmodel.js';
 import { seeded } from './noise.js';
@@ -116,7 +117,7 @@ const propHsl=(h,s,l)=>new THREE.Color().setHSL(h,s,l).getHex();
  */
 function cellProps(x0,z0,rng,skip,kop,owner){
   const out={termite:[],euphorbia:[],bush:[],aloe:[],rocks:[],bones:[],thorn:[],roundbush:[],flowerbush:[],grasstuft:[],undergrowth:[]};
-  const free=(x,z,m)=>!skip(x,z)&&!kopjeNear(x,z,m)&&shoreDist(x,z)>5;
+  const free=(x,z,m)=>!skip(x,z)&&!kopjeNear(x,z,m)&&!findNear(x,z,1)&&shoreDist(x,z)>5;
   const at=()=>({x:x0+4+rng()*(CHUNK-8),z:z0+4+rng()*(CHUNK-8)});
   // Erst alle Zufallszahlen ziehen, dann prüfen, ob der Platz frei ist: ein belegter Platz entfällt, der Rest bleibt gleich
   const put=(kind,p,s,extra)=>{ const o=Object.assign({x:p.x,z:p.z,y:H(p.x,p.z),a:rng()*6.283,s},extra); if(claimSpot(p.x,p.z,FOOT[kind]*s,owner)) out[kind].push(o); };

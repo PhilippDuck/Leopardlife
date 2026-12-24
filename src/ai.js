@@ -64,7 +64,7 @@ function moveAnimal(a,dx,dz,spd,dt){
       a.x=ox+dir/k*spd*dt; a.z=oz+dir*s/k*spd*dt+Math.sign(oz-zc)*0.3*spd*dt; }
     if(riverDepth(a.x,a.z)>RIV_SWIM){ a.x=ox; a.z=oz; a.stuckT=(a.stuckT||0)+dt; } else a.stuckT=0;
   } else if(!swimming) a.stuckT=0;
-  const r=Math.hypot(a.x,a.z); if(!a.world&&!a.temp&&r>WORLD){ a.x*=WORLD/r; a.z*=WORLD/r; }
+  const r=Math.hypot(a.x,a.z); if(!a.world&&!a.temp&&!a.sp.friend&&r>WORLD){ a.x*=WORLD/r; a.z*=WORLD/r; }
   const cc=collide(a.x,a.z,a.rad*0.55,false); a.x=cc.x; a.z=cc.z;
   if(!a.sp.friend&&!swimming){ a.trk=(a.trk||0)+spd*dt; if(a.trk>0.9+a.sp.size*1.2){ a.trk=0; if(players.some(p=>Math.abs(a.x-p.x)<70&&Math.abs(a.z-p.z)<70)){ a.tside=-(a.tside||1); addTrack(a,a.tside); } } }
   // Blickrichtung nach der echten Bewegung (am Ufer umgelenkt oder aufgehalten), nicht nach dem Ziel – sonst dreht es sich hin und her

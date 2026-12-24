@@ -104,6 +104,10 @@ function makeTree(o,random=Math.random){
     }
     return t;
   }
+/** Riesenakazie (Fund in der weiten Welt): dieselbe Form, gut dreimal so groß, dunkler und satter */
+function makeGiantTree(x,z,random){
+  const t={x,z,y:H(x,z),f:1,parts:[],cx:0,cz:0}; modelTree(t,'acacia',3.1,hsl(0.07,0.2,0.27),hsl(0.24,0.42,0.29),random); return t;
+}
 (function(){
   const {r:wr,rr:wrnd}=vegRng(0x74726565);
   for(let i=0;i<REG.trees;i++){
@@ -338,4 +342,4 @@ function thornAt(x,z){ for(let i=0;i<patches.length;i++){ const p=patches[i]; if
 function inGrass(x,z){ if(isGrassClear(x,z)) return false; for(let i=0;i<patches.length;i++){ const p=patches[i]; if(p.burnt) continue; const dx=x-p.x, dz=z-p.z; if(dx*dx+dz*dz<p.r*p.r) return true; } return false; }
 
 
-export { TREE_GAP, rockGeometry, thornAt, treeKinds, modelMeshes, releaseTree, treeSlot, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, woodMeshes, setTree, fadedTrees, applyTreeView, _tm, _tv, inGrass, leafGeoHi, leafGeoLo, leafMeshes, leafTime, patches, tallGeo, tallMat, trees, updateTrees };
+export { makeGiantTree, TREE_GAP, rockGeometry, thornAt, treeKinds, modelMeshes, releaseTree, treeSlot, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, woodMeshes, setTree, fadedTrees, applyTreeView, _tm, _tv, inGrass, leafGeoHi, leafGeoLo, leafMeshes, leafTime, patches, tallGeo, tallMat, trees, updateTrees };

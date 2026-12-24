@@ -7,13 +7,14 @@ import { canvas } from './engine.js';
 import { keys, touchUI } from './input.js';
 import { P, START_ROT, START_YAW, players, rebuildPlayer } from './player.js';
 import { reloadWorld } from './regions.js';
-import { D, REG, REG_ID, S, beaten, dmg, maxHp, maxSt, pScale, resetState, save, xpNeed } from './save.js';
+import { NET_GUEST, D, REG, REG_ID, S, beaten, dmg, maxHp, maxSt, pScale, resetState, save, xpNeed } from './save.js';
 import { G } from './state.js';
 import { H } from './terrain.js';
 import { floatText, toast } from './ui.js';
 import { $, rnd } from './util.js';
 import { trees } from './vegetation.js';
 import { FOOD_MAX, cub, rebuildCub, spawnSpot } from './family.js';
+import { denXp } from './dens.js';
 import { becomeCub } from './kin.js';
 import { dayF } from './daynight.js';
 import { archiveLine, carcassToTree, makeCarcass, recordAncestor, startFlee, takeMeat } from './carcass.js';
@@ -116,9 +117,10 @@ function gainXp(n,p=P){
   gainXpOne(n,p);
 }
 function gainXpOne(n,p){
-  const L=p.L, lv0=L.lvl; L.xp+=n; let up=false;
+  const L=p.L, lv0=L.lvl, f=denXp(p); L.xp+=f>1?Math.round(n*f):n; let up=false;
   while(L.xp>=xpNeed(L.lvl)){ L.xp-=xpNeed(L.lvl); L.lvl++; L.pts+=2; up=true; }
   if(up){ p.hp=maxHp(L); tell(p,'Stufe '+L.lvl+'! Du wächst. +2 Punkte (Tab)','#f2b84b'); puff(p.x,p.y+1,p.z,0xf2b84b,14,0.7); snd.level();
+    if(p===P&&lv0<8&&L.lvl>=8&&!NET_GUEST) setTimeout(()=>toast('Wenn du magst: Zieh aus und gründe mindestens 300 m entfernt in einer Höhle deinen eigenen Bau. Das Höhlenzeichen auf der Spürkarte zeigt dir den Weg.','#f2b84b'),9000);
     if(p===P&&lv0<8&&L.lvl>=8&&!S.cub) setTimeout(()=>toast('Du bist ausgewachsen. Andere Leoparden streifen jetzt umher – du findest sie als rosa Punkte auf der Spürkarte.','#ff9ad0'),3200); }
   save();
 }
@@ -127,7 +129,7 @@ function buzz(p,strong,weak,ms){ if(p===P){ if(padUI()) rumble(strong,weak,ms); 
 /** Spieler p erleidet d Schaden durch a (a.sp beschreibt die Ursache). force: auch auf dem Baum bzw. ohne Schwierigkeitsfaktor. */
 function hurtPlayer(d,a,force,p=P){
   if(p.ghost){ if(G.ghostHurt) G.ghostHurt(p,d,a,force); return; }   // Leopard eines anderen Geräts (Online-Spiel): Treffer geht dorthin
-  if(p.dead||(p.safe&&!force)) return;
+  if(p.dead||((p.safe||p.guest)&&!force)) return;   // guest: zu Besuch bei den Eltern (dens.js)
   if(G.paused) return;   // Pause (online läuft die Welt beim Gastgeber weiter): der eigene Leopard ist sicher
   if(!force) d*=D().dmg;
   if(dayF<0.5) p.nightHurt=true;   // für „Nacht ohne Verletzung“ (lexicon.js)

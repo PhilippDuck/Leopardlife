@@ -24,6 +24,7 @@ function placeAnimal(a){
   const sp=a.sp; let x,z,tries=0;
   do{ const r=rnd(sp.ring[0],sp.ring[1]), an=Math.random()*6.283; x=Math.cos(an)*r; z=Math.sin(an)*r; tries++; }
   while(tries<20 && Math.hypot(x-P.x,z-P.z)<45);
+  if(sp.friend&&Math.hypot(P.x,P.z)>150){ const r=rnd(70,160), an=Math.random()*6.283; x=P.x+Math.cos(an)*r; z=P.z+Math.sin(an)*r; }   // wilde Leoparden streifen auch weit draußen um den Spieler
   if(sp.burrow&&!a.juv&&a.home){
     const an=Math.random()*6.283, r=rnd(8,24); x=a.home.x+Math.cos(an)*r; z=a.home.z+Math.sin(an)*r;
   }
