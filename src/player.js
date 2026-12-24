@@ -105,6 +105,16 @@ const jagFor=lvl=>lvl<JUV_LVL?JAG_CUB:JAG;
  * @property {HTMLElement[]} [marks] Markierungen in seiner Anzeige
  * @property {any} [reviveNear] Mitspieler am Boden in der Nähe (Hinweis zum Wiederbeleben)
  * @property {boolean} [helping] hält X/F neben dem Leoparden eines anderen Geräts am Boden (Online-Spiel)
+ * @property {boolean} [nightHurt] in dieser Nacht verletzt worden (actions.js; ohne Verletzung gibt es Erfahrung, lexicon.js)
+ * @property {boolean} [inNight] erlebt gerade eine Nacht (lexicon.js)
+ * @property {number} [babMsgAt] letzter Hinweis zu Pavianen, Millisekunden (baboons.js)
+ * @property {number} [fowlMsgAt] letzter Hinweis zu Perlhühnern (wildbirds.js)
+ * @property {number} [oxMsgAt] letzter Hinweis zu Madenhackern (wildbirds.js)
+ * @property {number} [dodgeAt] letztes belohntes Ausweichen vor einem Krokodil (crocodile.js)
+ * @property {number} [fishTryAt] letzter Fangversuch beim Fischen (fish.js)
+ * @property {boolean} [cubReadyNotice] Hinweis „Junges ist ausgewachsen“ schon gezeigt (life.js)
+ * @property {number} [venom] Restdauer des Schlangengifts in Sekunden (snake.js)
+ * @property {boolean} [noTime] am Boden, aber ältere Spielversion ohne Restzeit (netcoop.js)
  * @property {boolean} [remote] nie bei eigenen Spielern: nur bei Einträgen anderer Geräte (netMates in coop.js)
  */
 

@@ -8,6 +8,10 @@ require('./typecheck.js');
 const fs=require('fs');
 const path=require('path');
 // Spielskript aus src/main.js holen; importierte Module werden eingefügt (einfacher Bündler für den Test)
+// Zufall mit festem Startwert, damit ein Fehler wiederholbar ist: node tests/logic-test.js, andere Welt mit LEO_SEED=7
+const SEED=+(process.env.LEO_SEED||1); let rs=SEED>>>0;
+Math.random=()=>{ rs=(rs+0x6D2B79F5)>>>0; let x=rs; x=Math.imul(x^(x>>>15),x|1); x^=x+Math.imul(x^(x>>>7),x|61); return ((x^(x>>>14))>>>0)/4294967296; };
+console.log('Startwert '+SEED);
 const included=new Set();
 function bundle(file){
   if(included.has(file)) return '';
@@ -44,9 +48,9 @@ console.log('start ok, lvl',T.S().lvl,'animals',T.animals.length);
 // Stufe 8 erreichen -> Partner sichtbar
 T.gainXp(5000); run(10);
 console.log('lvl',T.S().lvl,'mates visible',T.animals.filter(a=>a.sp.friend&&a.g.visible===true).length,'of',T.animals.filter(a=>a.sp.friend).length);
-const m=T.animals.find(a=>a.sp.friend&&a.g.visible===true); T.P.tree=null; T.P.safe=false; T.P.x=m.x+1; T.P.z=m.z+1; run(3); key('KeyF'); run(3);   // (am Start kann er schon in die Bau-Höhle gegangen sein)
+const m=T.animals.find(a=>a.sp.friend&&a.g.visible===true); T.P.tree=null; T.P.safe=false; for(let i=0;i<8&&!(T.S().preg>0);i++){ T.P.x=m.x+(i%2?-1:1); T.P.z=m.z+(i%4>1?-1:1); run(3); key('KeyF'); run(3); }   // (am Start kann er schon in die Bau-Höhle gegangen sein)
 console.log('preg',T.S().preg.toFixed(1));
-run(900);
+for(let i=0;i<30;i++){ T.P.hp=T.maxHp(); run(30); }   // bis zur Geburt am Leben bleiben
 console.log('birth dialog',els.birth.style.display,'partner',T.S().partner);
 els.btnStayAdult.onclick(); run(30);
 console.log('cub',JSON.stringify(T.S().cub));
@@ -161,9 +165,16 @@ console.log('audio nodes created',ACs&&ACs.count());
 { const bad=Object.keys(T.G).filter(k=>typeof T.G[k]==='number'&&isNaN(T.G[k]));
   if(bad.length){ console.log('FEHLER: NaN in G:',bad.join(',')); process.exit(1); }
   console.log('G geprüft:',Object.keys(T.G).length,'Felder, birdT =',T.G.birdT.toFixed(1)); }
+/** Startplatz mit freier Bahn (kein Baum, Fels oder Wasser im Weg): von vielen Plätzen der, an dem ein sprintender Leopard am gleichmäßigsten läuft (nirgends gebremst oder weggeschoben) */
+function freeSpot(){
+  let best=null, bd=-1;
+  for(let i=0;i<24;i++){ const a=i*0.9, R=35+i*5, x=Math.sin(a)*R, z=Math.cos(a)*R, q=T.makePlayer({source:'test',x,z,fur:null}); q.cam.yaw=0; q.ctl.fw=1; q.ctl.rt=0; q.ctl.sprint=true;
+    let lo=1e9, hi=0; for(let k=0;k<40;k++){ const x0=q.x, z0=q.z; T.stepPlayer(q,1/30); const d=Math.hypot(q.x-x0,q.z-z0); lo=Math.min(lo,d); hi=Math.max(hi,d); }
+    if(hi>0&&lo/hi>bd+0.01){ bd=lo/hi; best={x,z}; } }
+  return best; }
 // Zweiter Leopard: unabhängig von Spieler 1 steuerbar, bewegbar und verletzbar (Grundlage für Splitscreen)
 { const P=T.P; T.unpause(); if(P.dead) T.respawn();
-  const Q=T.makePlayer({source:'test',x:40,z:-40,fur:null}); T.players.push(Q);
+  const Q=T.makePlayer({source:'test',...freeSpot(),fur:null}); T.players.push(Q);
   const before={px:P.x,pz:P.z,php:P.hp,qx:Q.x,qz:Q.z};
   Q.ctl.fw=1; Q.ctl.rt=0; Q.ctl.sprint=false; Q.cam.yaw=0;
   for(let i=0;i<30;i++){ T.readControls(Q,1/30); T.stepPlayer(Q,1/30); }
@@ -255,7 +266,7 @@ console.log('audio nodes created',ACs&&ACs.count());
   if(html.indexOf('Spieler 2')<0||html.indexOf('nicht verwandt mit Spieler 1')<0) { console.log('FEHLER: Ahnenbuch ohne Mitspieler'); process.exit(1); }
   console.log('Ahnenbuch: Mitspieler mit Verwandtschaft eingetragen'); }
 // Schleichen + Sprint gehalten: es wird gesprintet, nach dem Loslassen wieder geschlichen
-{ const P=T.P; const run=(spr)=>{ const Q=T.makePlayer({source:'test',x:60,z:-60,fur:null}); Q.sneak=true; Q.cam.yaw=0; Q.ctl.fw=1; Q.ctl.rt=0; Q.ctl.sprint=spr;
+{ const spot=freeSpot(); const run=(spr)=>{ const Q=T.makePlayer({source:'test',...spot,fur:null}); Q.sneak=true; Q.cam.yaw=0; Q.ctl.fw=1; Q.ctl.rt=0; Q.ctl.sprint=spr;
     const x0=Q.x,z0=Q.z; for(let i=0;i<20;i++) T.stepPlayer(Q,1/30); const d=Math.hypot(Q.x-x0,Q.z-z0); Q.ctl.sprint=false; T.stepPlayer(Q,1/30); return [d,Q.sneak]; };
   const [ds]=run(false), [dr,still]=run(true);
   if(!(dr>ds*2)||!still) { console.log('FEHLER: Sprint aus dem Schleichen',ds.toFixed(2),dr.toFixed(2),still); process.exit(1); }
@@ -503,8 +514,9 @@ console.log('audio nodes created',ACs&&ACs.count());
   if(!gaped||!charged||lost<=0){ console.log('FEHLER: Nilpferd-Angriff',gaped,charged,lost); process.exit(1); }
   // Seitlich mit Abstand vorbei: kein Angriff
   P.hp=T.maxHp(); h.state='graze'; h.calmT=0; const sx=-uz, sz=ux; P.x=h.x+sx*11; P.z=h.z+sz*11;
+  const kids=h.kids; h.kids=null;   // ein Junges könnte zufällig gerade dort stehen
   const why=T.hippoThreat(h,P,p,Math.hypot(P.x-h.x,P.z-h.z));
-  if(why){ console.log('FEHLER: Nilpferd greift seitlich an',why); process.exit(1); }
+  h.kids=kids; if(why){ console.log('FEHLER: Nilpferd greift seitlich an',why); process.exit(1); }
   // Keine normale Beute: ein Biss löst keinen Festbiss aus, das Nilpferd wehrt sich
   h.state='graze'; P.x=h.x+2; P.z=h.z; P.hp=T.maxHp(); h.cd=0; T.hitAnimal(h); const fights=h.state==='chase'&&!h.dead&&!h.held; T.updateAnimal(h,0.1);
   if(!fights||!(h.state==='charge'||P.hp<T.maxHp())){ console.log('FEHLER: Nilpferd wehrt sich nicht',h.state); process.exit(1); }
@@ -514,12 +526,12 @@ console.log('audio nodes created',ACs&&ACs.count());
   console.log('Nilpferde: '+hs.length+' in großen Wasserlöchern (mit Jungem), tagsüber abgetaucht, nachts '+Math.round(land/9)+' % der Zeit am Ufer, Angriff zwischen Tier und Wasser ('+Math.round(lost)+' Schaden), seitlich vorbei sicher, wehrt sich gegen Bisse'); }
 { const P=T.P, n0=T.animals.length, keepP=[P.x,P.z,P.hp,P.dead,P.tree];
   // Gnu-Wanderung: Herde zieht los, Panik bei Nähe, verlässt am Ende die Welt
-  T.startEvent('migr'); const herd=T.animals.filter(a=>a.ev==='migr'), h0=herd.length, a0=herd[0], f0=a0.x*T.EV.dir.x+a0.z*T.EV.dir.z;
+  T.startEvent('migr'); const herd=T.animals.filter(a=>a.ev==='migr'), h0=herd.length, fw=a=>a.x*T.EV.dir.x+a.z*T.EV.dir.z, f0=herd.map(fw);
   P.x=500; P.z=500; for(let i=0;i<50;i++){ for(const a of herd) T.updateAnimal(a,0.1); T.updateEvents(0.1); }
-  const moved=(a0.x*T.EV.dir.x+a0.z*T.EV.dir.z)-f0;
+  const moved=herd.map((a,i)=>fw(a)-f0[i]).sort((a,b)=>a-b)[h0>>1];   // Mitte der Herde: einzelne hängen auch mal an einem Baum; im Schritt etwa 2 m/s, in Panik viel schneller
   T.endEvent(); T.players.forEach(q=>{ q.x=500; q.z=500; }); for(let i=0;i<400;i++){ for(const a of T.animals.slice()) if(a.temp) T.updateAnimal(a,0.1); T.updateEvents(0.1); }
   const left=T.animals.filter(a=>a.sp.id==='gnu'&&!a.world).length;
-  if(!(h0>=14)||!(moved>15)||left!==0||T.animals.length!==n0){ console.log('FEHLER: Gnu-Wanderung',h0,moved,left,T.animals.length,n0); process.exit(1); }
+  if(!(h0>=14)||!(moved>6)||left!==0||T.animals.length!==n0){ console.log('FEHLER: Gnu-Wanderung',h0,moved,left,T.animals.length,n0); process.exit(1); }
   console.log('Gnu-Wanderung: '+h0+' Gnus ziehen ('+moved.toFixed(0)+' m in 5 s) und verlassen danach die Welt');
   // Steppenbrand: Tiere vor der Front fliehen, Feuer verletzt, Gras brennt ab und wächst nach
   T.players.forEach(q=>{ q.x=0; q.z=0; });   // Brand ums Startgebiet (dort ist hohes Gras)
@@ -683,7 +695,9 @@ console.log('audio nodes created',ACs&&ACs.count());
   assert.ok(Math.hypot(T.P.x-k.x,T.P.z-k.z)>k.R*0.85,'durch den Felsen gelaufen');
   // Hinaufklettern: oben sicher, auf Höhe der Fläche; von dort herunter landet man neben dem Felsen
   S0.b.climb=1; if(T.dead()) T.respawn(); if(els.menu.style.display==='flex') els.btnResume.onclick();
-  const a=k.cave+Math.PI; T.P.x=k.x+Math.sin(a)*(k.R+1.2); T.P.z=k.z+Math.cos(a)*(k.R+1.2); T.P.st+=100; run(2); key('KeyE'); run(90);
+  // Stelle seitlich oder hinter der Höhle, die am weitesten von allen Bäumen weg ist (sonst klettert er dort hinauf)
+  const gap=a=>Math.min(...trees.filter(t=>t&&!t.kopje).map(t=>Math.hypot(t.x-k.x-Math.sin(a)*(k.R+1.2),t.z-k.z-Math.cos(a)*(k.R+1.2))));
+  const a=[0,0.4,-0.4,0.8,-0.8,1.2,-1.2,1.6,-1.6].map(d=>k.cave+Math.PI+d).sort((p,q)=>gap(q)-gap(p))[0]; T.P.x=k.x+Math.sin(a)*(k.R+1.2); T.P.z=k.z+Math.cos(a)*(k.R+1.2); T.P.st+=100; run(2); key('KeyE'); run(90);
   assert.equal(T.P.tree,top,'Felsplateau nicht erklettert'); assert.ok(T.P.safe&&Math.abs(T.P.camY-T.P.y-k.top)<1.5,'oben nicht angekommen');
   key('KeyE'); run(40); assert.equal(T.P.tree,null); assert.ok(Math.hypot(T.P.x-k.x,T.P.z-k.z)>k.R,'nach dem Abstieg im Felsen');
   // Höhle: auch ohne Klettern; drinnen versteckt und sicher, nachts kann man dort schlafen
@@ -764,11 +778,11 @@ console.log('audio nodes created',ACs&&ACs.count());
   assert.ok(maxD<=T.RIV_SWIM+0.01,'Herdentier im tiefen Wasser: '+maxD.toFixed(2));
   assert.ok(deer.z>zc(deer.x)&&Math.abs(deer.x-fx)<20,'nicht an der Furt hinüber: x '+(deer.x-fx).toFixed(1));
   // Auf der Flucht schwimmt es dagegen direkt hinüber (langsamer), statt am Ufer hängen zu bleiben; der Blick geht in die Laufrichtung
-  { deer.x=deepX; deer.z=bank(); deer.state='flee'; const z0=deer.z; let deep=0, n2=0;
-    for(;n2<1200&&deer.z<zc(deer.x)+side.w*side.k+1;n2++){ T.moveAnimal(deer,0,far-deer.z,4,0.05); deep=Math.max(deep,T.riverDepth(deer.x,deer.z)); }
+  { deer.x=deepX; deer.z=bank(); deer.state='flee'; let deep=0, n2=0, ahead=0;
+    for(;n2<1200&&deer.z<zc(deer.x)+side.w*side.k+1;n2++){ T.moveAnimal(deer,0,far-deer.z,4,0.05); deep=Math.max(deep,T.riverDepth(deer.x,deer.z)); if(Math.cos(deer.g.rotation.y)>0.9) ahead++; }
     assert.ok(deep>T.RIV_SWIM,'Fliehendes Tier schwimmt nicht durchs Tiefe: '+deep.toFixed(2));
     assert.ok(Math.abs(deer.x-deepX)<5&&deer.z>zc(deer.x),'nicht direkt hinübergeschwommen');
-    assert.ok(Math.abs(Math.sin(deer.g.rotation.y))<0.3&&Math.cos(deer.g.rotation.y)>0.9,'Blick nicht in Laufrichtung');
+    assert.ok(ahead>n2*0.7,'Blick nicht in Laufrichtung: '+ahead+' von '+n2);   // kurz an einem Busch vorbei darf er abweichen
     deer.state='wander'; }
   // Abschnitte mit Furt: Wasserfläche (wo Flussbett ist), Krokodile lauern an Furten und in Gumpen, alles verschwindet mit dem Abschnitt
   let crocs=0, built=0, inBed=0;
@@ -830,19 +844,21 @@ console.log('Ereignis-Auswahl und Feuerpause OK');
 {
  const S=T.S(), P=T.P;
  for(const id of ['vulture','fowl','oxpecker']) if(!T.lexIds.includes(id)) throw Error('Vogel fehlt im Lexikon: '+id);
+ const others=T.players.filter(p=>p!==P).map(p=>[p,p.dead]); for(const [p] of others) p.dead=true;   // Mitspieler entdecken sonst mit
  S.lex={maus:1}; P.dead=false; P.tree=null;   // alter Spielstand ohne Vogeleinträge
- const f=T.fowl[0]; for(const b of f.birds) b.m.g.visible=false;
+ const f=T.fowl[0]; const seen=T.fowl.flatMap(g=>g.birds.map(b=>[b.m.g,b.m.g.visible])); for(const [g] of seen) g.visible=false;   // auch andere Trupps könnten in der Nähe picken
  for(const o of T.oxen) o.m.g.visible=false;
  P.x=f.birds[0].x+3; P.z=f.birds[0].z; T.updateLexicon(1);
  if(S.lex.fowl) throw Error('Unsichtbare Perlhühner entdeckt');
- for(const b of f.birds) b.m.g.visible=true;
+ for(const [g,v] of seen) g.visible=v; for(const b of f.birds) b.m.g.visible=true;
  P.x=f.birds[0].x+60; P.z=f.birds[0].z;   // weit weg von allen Trupps (ein anderer Trupp könnte zufällig dort picken)
  for(let i=0;i<60&&T.fowl.some(g=>g.birds.some(b=>Math.hypot(b.x-P.x,b.z-P.z)<45));i++) P.z+=37;
  T.updateLexicon(1);
  if(S.lex.fowl) throw Error('Perlhühner aus der Ferne entdeckt');
- const xp0=S.xp, lv0=S.lvl; P.x=f.birds[0].x+3; T.updateLexicon(1);
+ const xp0=S.xp, lv0=S.lvl; P.x=f.birds[0].x+3; P.z=f.birds[0].z; T.updateLexicon(1);
  if(S.lex.fowl!==1||!S.lex.maus) throw Error('Perlhühner nicht entdeckt');
  if(S.xp===xp0&&S.lvl===lv0) throw Error('Keine EP für Perlhühner');
+ for(const [p,d] of others) p.dead=d;
  const xp1=S.xp, lv1=S.lvl; T.updateLexicon(1);
  if(S.lex.vulture||S.lex.oxpecker) throw Error('Vogel ohne Sichtung entdeckt');
  if(!T.fowlSpots().length||T.vultureSpots().some(v=>!isFinite(v.x))) throw Error('Vogelpositionen fehlerhaft');
@@ -850,7 +866,8 @@ console.log('Ereignis-Auswahl und Feuerpause OK');
 }
 // Termitenfresser: Erdferkel gräbt nachts am Termitenhügel (abgelenkt), Schuppentier rollt sich ein, Biss gleitet ab, entrollt sich
 {
- const S=T.S(), P=T.P, ad=T.animals.find(a=>a.sp.id==='erdf'&&!a.juv&&!a.dead), pg=T.animals.find(a=>a.sp.id==='pango'&&!a.dead);
+ const S=T.S(), P=T.P, ad=T.animals.find(a=>a.sp.id==='erdf'&&!a.juv), pg=T.animals.find(a=>a.sp.id==='pango'&&!a.juv);
+ for(const a of [ad,pg]) if(a){ if(a.carc) T.endCarcass(a); Object.assign(a,{dead:false,hp:a.sp.hp,ev:null,held:null,wound:null}); }   // könnte im Test davor erlegt worden sein
  if(!ad||!pg) throw Error('Erdferkel oder Schuppentier fehlt');
  if(!T.MOUNDS.length) throw Error('keine Termitenhügel erfasst');
  const tod0=S.tod; S.tod=0; T.step(0.001); if(T.dayF()>0.3) throw Error('keine Nacht: '+T.dayF());
@@ -864,8 +881,9 @@ console.log('Ereignis-Auswahl und Feuerpause OK');
  if(!(T.termiteSense(ad)<1)) throw Error('Erdferkel beim Graben nicht abgelenkt');
  // Schuppentier: unvorsichtig herankommen – es rollt sich ein, der Biss gleitet ab
  Object.assign(pg,{x:m.x-5,z:m.z+3,tx:m.x-5,tz:m.z+3,state:'wander',thirst:100,saltT:999,tWait:5,stun:0,rolled:false});
- P.x=pg.x+3; P.z=pg.z; P.sneak=false;
- for(let i=0;i<40&&pg.state!=='roll';i++){ pg.thirst=100; T.updateAnimal(pg,0.05); }
+ P.x=pg.x+3; P.z=pg.z; P.sneak=false; P.safe=false;
+ for(let i=0;i<40&&pg.state!=='roll';i++){ pg.thirst=100; P.stealth=1; P.noise=11;   // läuft offen heran (Tarnung und Geräusch nicht aus dem Test davor)
+   T.updateAnimal(pg,0.05); }
  if(pg.state!=='roll'||!pg.rolled) throw Error('Schuppentier rollt sich nicht ein: '+pg.state);
  const hp=pg.hp; T.hitAnimal(pg,P); if(pg.hp!==hp||pg.dead) throw Error('Biss durch den Panzer');
  P.x=pg.x+60;

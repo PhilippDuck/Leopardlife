@@ -245,7 +245,8 @@ const browsers=[]; let relay; const errors=[];
 
   // Pause beim Gastgeber: Mit Gast im Raum laufen die Tiere weiter, der eigene Leopard von A ist sicher
   const paused=await A.evaluate(async()=>{ const L=window.__leopard, {hurtPlayer}=await import('./src/actions.js');
-    const a=L.animals.find(o=>!o.dead&&!o.sp.friend&&!o.held&&!o.sp.croc&&!o.sp.snake&&!o.carc&&o.g);
+    const a=L.animals.find(o=>!o.dead&&!o.sp.friend&&!o.held&&!o.sp.croc&&!o.sp.hippo&&!o.sp.snake&&!o.sp.burrow&&!o.sp.baboon&&!o.sp.elephant&&!o.sp.roll&&!o.juv&&!o.carc&&o.g);
+    a.x=L.players[0].x+15; a.z=L.players[0].z;   // in Sichtweite: weit entfernte Tiere ruhen auch ohne Pause
     a.state='flee'; a.fleeT=0; a.stun=0; a.wound=null; a.ev=null; const x0=a.x, z0=a.z;
     L.G.paused=true; const t0=performance.now(); L.frame(t0); L.frame(t0+50); L.frame(t0+100); L.frame(t0+150);
     const hp=L.players[0].hp; hurtPlayer(10,a,false,L.players[0]);
@@ -260,11 +261,34 @@ const browsers=[]; let relay; const errors=[];
     const t0=performance.now(); w.updateNetWorld(0.05,1e12+i*1000); t+=performance.now()-t0; } return t/40; });
   console.log('Gastgeber: ein Stand aller Tiere kostet '+ms.toFixed(2)+' ms');
 
+  // Verbindungsabbrüche: Erst reißt die Leitung des Gastgebers, dann die des Gastes. Beide finden von selbst in denselben Raum zurück
+  const cut=async who=>{ const r=relay.rooms.get(room); const id=await who.evaluate(()=>window.__leopard.net.id); r.peers.get(id).terminate(); return id; };
+  const idA0=await cut(A);
+  await until(B,()=>window.__leopard.net.state==='connecting'&&document.getElementById('netBar').style.display==='block',10000);
+  for(const pg of [A,B]) await until(pg,()=>window.__leopard.net.state==='online'&&window.__leopard.net.peers.size===1&&document.getElementById('netBar').style.display==='none',40000);
+  assert.equal(await A.evaluate(()=>window.__leopard.net.room),room,'derselbe Raum'); assert.equal(await A.evaluate(()=>window.__leopard.net.role),'host');
+  assert.notEqual(await A.evaluate(()=>window.__leopard.net.id),idA0); assert.equal(await seedOf(B),1111,'B bleibt in der Welt von A');
+  await until(B,()=>window.__leopard.mirror.size>0&&window.__leopard.remotes.size===1,20000);
+  console.log('Verbindung des Gastgebers abgerissen: Raum wieder offen, Gast wieder dabei');
+  await cut(B); await until(B,()=>window.__leopard.net.state!=='online',10000);
+  await until(B,()=>window.__leopard.net.state==='online'&&window.__leopard.net.peers.size===1,30000); await until(A,()=>window.__leopard.remotes.size===1,20000);
+  console.log('Verbindung des Gastes abgerissen: wieder dabei');
+  // Tote Leitung (WLAN weg): Der Browser meldet nichts, es kommt nur keine Antwort mehr
+  const idB1=await B.evaluate(()=>{ const n=window.__leopard.net; n.ws.onmessage=()=>{}; return n.id; });
+  await until(B,new Function('const n=window.__leopard.net; return n.state==="online"&&n.id!=='+idB1+'&&n.peers.size===1;'),40000);
+  console.log('Tote Leitung beim Gast erkannt: wieder dabei');
+
   // B verlässt den Raum: A entfernt Ben, B kehrt in die eigene Welt zurück
   await openOnline(B); await press(B,'btnOnLeave');
   await until(A,()=>window.__leopard.remotes.size===0);
   await until(B,async()=>(await import('./src/save.js')).WORLD_SEED===2222);
   console.log('B ist zurück in der eigenen Welt');
+  // B kommt noch einmal, dann schließt A den Raum mit Absicht: B wartet nicht, sondern kehrt gleich zurück
+  await B.waitForTimeout(1500); await B.evaluate(()=>document.getElementById('btnPlay').click()); await openOnline(B); await fill(B,'#onCode',room); await press(B,'btnOnJoin');
+  await until(B,()=>window.__leopard&&window.__leopard.net.state==='online'); assert.equal(await seedOf(B),1111);
+  await openOnline(A); await press(A,'btnOnLeave');
+  await until(B,async()=>(await import('./src/save.js')).WORLD_SEED===2222,20000);
+  console.log('A schließt den Raum: B kehrt ohne Warten in die eigene Welt zurück');
 
   assert.deepEqual(errors,[],'keine Fehler in der Konsole');
   console.log('Online-Test OK');

@@ -12,9 +12,8 @@ import { players } from './player.js';
 import { followers } from './cubfollow.js';
 import { animals } from './animals.js';
 import { modelGeometry } from './meshmodel.js';
-import { CAVE_MOUTH } from './cavemouthmodel.js';
 import { CAVE_WALL } from './cavewallmodel.js';
-import { CAVE_NEST } from './cavenestmodel.js';
+import { BONES } from './bonesmodel.js';
 
 /** Höhe der abgeflachten Oberseite in der Felsform (Einheitskugel) */
 const KOP_FLAT=0.62;
@@ -26,11 +25,11 @@ const kopRockGeo=(()=>{
   g.computeVertexNormals(); return g;
 })();
 const kopRockMat=new THREE.MeshLambertMaterial({color:0xffffff});
-/** Höhleneingang: dunkle, flache Halbkuppel vor der Felswand */
+/** Höhleneingang: dunkle Halbkuppel hinter dem Felsbogen */
 const kopCaveGeo=new THREE.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2);
 const kopCaveMat=new THREE.MeshBasicMaterial({color:0x14100c});
-/** Felsbogen am Höhleneingang (Meshy-Modell, 4 m hoch, Öffnung zeigt zu -z); Farbton wie der Fels */
-const caveMouthGeo=modelGeometry(CAVE_MOUTH.wood);
+/** Felsbogen am Höhleneingang aus denselben Granitblöcken wie der Fels: [zur Seite, nach außen, Höhe der Mitte, Breite, Höhe, Tiefe, Drehung, Helligkeit] */
+const MOUTH_BLOCKS=[[-1.75,0.55,0.75,0.8,1.7,1.25,0.25,-0.02],[1.7,0.6,0.7,0.85,1.6,1.2,-0.3,0.01],[0.05,0.45,2.35,2.45,0.85,1.35,0.06,0.03],[-2.6,0.7,0.2,0.75,0.7,0.8,1.1,0.03],[2.45,1.1,0.1,0.55,0.5,0.6,2.0,-0.03]];
 
 /* ---------- Höhlenraum: unter den Felsplateaus im Startgebiet (und dem Bau) liegt ein Raum zum Hineingehen ---------- */
 /** Tiefe des Raums unter dem Boden, Radius und Höhe (m) */
@@ -44,10 +43,14 @@ const roomDomeGeo=(()=>{
 const roomWallMat=new THREE.MeshLambertMaterial({color:0x1a120c,emissive:0x3a2a1c,side:THREE.BackSide});
 const roomFloorMat=new THREE.MeshLambertMaterial({color:0x140e08,emissive:0x4a3824});
 const roomGlowMat=new THREE.MeshBasicMaterial({color:0xffe2b0,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide});
-/** Felswände rundum im Raum (Meshy-Modell, 3 m hoch) und ein Liegenest aus Gras und Laub mit alten Knochen */
-const roomWallGeo=modelGeometry(CAVE_WALL.wood), roomNestGeo=modelGeometry(CAVE_NEST.wood);
+/** Felswände rundum im Raum (Meshy-Modell, 3 m hoch), ein Liegeplatz aus Sand und daneben alte Knochen */
+const roomWallGeo=modelGeometry(CAVE_WALL.wood), roomBonesGeo=modelGeometry(BONES.wood);
 const roomRockMat=new THREE.MeshLambertMaterial({color:0x9a8270,emissive:0x24190f,vertexColors:true});
-const roomNestMat=new THREE.MeshLambertMaterial({color:0xb8a890,emissive:0x2a1f14,vertexColors:true});
+const roomBonesMat=new THREE.MeshLambertMaterial({color:0xb8a890,emissive:0x3a3024,vertexColors:true});
+const roomSandMat=new THREE.MeshLambertMaterial({color:0x1c140c,emissive:0x6b5538});
+/** Unregelmäßiger, flacher Sandfleck */
+const roomSandGeo=(()=>{ const g=new THREE.CircleGeometry(1.5,18); g.rotateX(-Math.PI/2); const p=g.attributes.position;
+  for(let i=1;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i), a=Math.atan2(z,x), n=1+0.12*Math.sin(a*3+0.7)+0.07*Math.sin(a*5); p.setXYZ(i,x*n*1.25,0,z*n); } return g; })();
 /** Baut den Raum unter dem Felsen k (Mitte x,y,z = Boden); gibt Raum-Beschreibung und Objekte zurück */
 function buildRoom(k,gy,m,rr){
   const room={x:k.x,y:gy-ROOM_D,z:k.z,r:ROOM_R,h:ROOM_H,out:[m.ox,m.oz]}, objs=[];
@@ -59,8 +62,10 @@ function buildRoom(k,gy,m,rr){
   const n=9, mesh=new THREE.InstancedMesh(roomWallGeo,roomRockMat,n), mt=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3();
   for(let i=0;i<n;i++){ const a=k.cave+0.75+i/(n-1)*(6.283-1.5), d=ROOM_R*rr(0.84,0.92), s=rr(0.9,1.25);
     mesh.setMatrixAt(i,mt.compose(v.set(room.x+Math.sin(a)*d,room.y-0.1,room.z+Math.cos(a)*d),q.setFromEuler(e.set(0,a+Math.PI+rr(-0.3,0.3),0)),sc.set(s*rr(1.1,1.5),s*rr(0.9,1.2),s))); }
-  // Liegenest auf der Seite gegenüber dem Ausgang
-  const nest=new THREE.Mesh(roomNestGeo,roomNestMat); nest.position.set(room.x-m.ox*ROOM_R*0.4,room.y-0.02,room.z-m.oz*ROOM_R*0.4); nest.rotation.y=rr(0,6.28); nest.scale.setScalar(1.6); nest.receiveShadow=true; objs.push(nest);
+  // Gegenüber dem Ausgang: glatt gelegener Sand als Liegeplatz (Leoparden bauen keine Nester), am Rand alte Knochen
+  const bx=room.x-m.ox*ROOM_R*0.4, bz=room.z-m.oz*ROOM_R*0.4, turn=rr(0,6.28);
+  const sand=new THREE.Mesh(roomSandGeo,roomSandMat); sand.position.set(bx,room.y+0.02,bz); sand.rotation.y=turn; sand.receiveShadow=true; objs.push(sand);
+  const bones=new THREE.Mesh(roomBonesGeo,roomBonesMat); bones.position.set(bx+m.oz*ROOM_R*0.42,room.y,bz-m.ox*ROOM_R*0.42); bones.rotation.y=turn; objs.push(bones);
   objs.push(mesh);
   return {room,objs};
 }
@@ -81,7 +86,8 @@ function buildKopje(k){
   for(let i=0;i<n;i++){ const a=k.cave+0.6+i/n*(6.283-1.2)+rr(-0.15,0.15), d=k.R*rr(0.85,1.12), s=rr(1.1,2.4), x=k.x+Math.sin(a)*d, z=k.z+Math.cos(a)*d, h=s*rr(0.7,1);
     block(x,z,H(x,z)+h*0.15,s,h,s*rr(0.8,1),rr(0,6.28),rr(-0.05,0.05));
     const c=addCol(x,z,s*0.85,h<1); cleanup.push(()=>removeCol(c)); }
-  // Den Eingang rahmt ein Felsbogen (Modell, in finish); seine Seiten sind Hindernisse
+  // Den Eingang rahmt ein Bogen aus Blöcken: zwei Pfeiler, eine Deckplatte, Brocken am Fuß; die Seiten sind Hindernisse
+  for(const [a,o,y,bx,by,bz,ry,dl] of MOUTH_BLOCKS){ const x=m.x+m.oz*a+m.ox*o, z=m.z-m.ox*a+m.oz*o; block(x,z,H(m.x,m.z)+y,bx,by,bz,k.cave+ry,dl); }
   for(const side of [-1,1]){ const a=k.cave+side*0.36, x=k.x+Math.sin(a)*k.R*0.98, z=k.z+Math.cos(a)*k.R*0.98, s=rr(1.3,1.7);
     const c=addCol(x,z,s*0.75,false); cleanup.push(()=>removeCol(c)); }
   // ein, zwei Blöcke oben auf der Fläche, am Rand gegenüber der Höhle (Wackelsteine)
@@ -107,11 +113,7 @@ function finish(k,gy,blocks,cleanup,hue,sat,m,rm=null){
   blocks.forEach((b,i)=>{ q.setFromEuler(e.set(0,b.ry,0)); mesh.setMatrixAt(i,mt.compose(v.set(b.x,b.y,b.z),q,s.set(b.sx,b.sy,b.sz))); mesh.setColorAt(i,c.setHSL(hue,sat,b.l)); });
   mesh.castShadow=true; mesh.receiveShadow=true;
   const objs=[mesh];
-  if(m){ const my=H(m.x,m.z), cave=new THREE.Mesh(kopCaveGeo,kopCaveMat); cave.position.set(m.x,my-0.1,m.z); cave.scale.set(1.25,1.55,0.35); cave.rotation.y=k.cave; objs.push(cave);
-    // Felsbogen an der Wand, Öffnung nach außen; Größe nach der Höhe des Felsens. Der Bogen reicht im Modell 2,85 m
-    // vor seinen Ursprung: so weit in den Felsen schieben, dass die Öffnung 0,6 m vor der Wand liegt.
-    const sc=Math.min(1.15,Math.max(0.8,k.top/3.6)), back=0.6-2.85*sc, arch=new THREE.Mesh(caveMouthGeo,new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(hue,sat,blocks[0].l*0.85).getHex(),vertexColors:true}));
-    arch.position.set(m.x+m.ox*back,my-0.25,m.z+m.oz*back); arch.rotation.y=k.cave+Math.PI; arch.scale.set(sc,sc,sc); arch.castShadow=arch.receiveShadow=true; objs.push(arch); cleanup.push(()=>arch.material.dispose()); }
+  if(m){ const my=H(m.x,m.z), cave=new THREE.Mesh(kopCaveGeo,kopCaveMat); cave.position.set(m.x+m.ox*0.2,my-0.1,m.z+m.oz*0.2); cave.scale.set(1.45,2.1,0.95); cave.rotation.y=k.cave; objs.push(cave); }
   if(rm) objs.push(...rm.objs);
   for(const o of objs){ scene.add(o); const cu=registerCull(o,k.x,k.z,k.R+6); cleanup.push(()=>{ unregisterCull(cu); scene.remove(o); }); }
   cleanup.push(()=>mesh.dispose?.());

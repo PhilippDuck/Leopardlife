@@ -29,7 +29,7 @@ import { dmg } from './save.js';
 import { G } from './state.js';
 import { hearR, visibility } from './vision.js';
 
-/** @type {{on:string|null,t:number,next:number,last:string,fireCooldown:number,drawT:number,dir:{x:number,z:number},s:number,herd:any[],rival:any,panic:number,burnT:number,regrow:number,lionT:number,kidT:number,home:{x:number,z:number}|null,c:{x:number,z:number}}} */
+/** @type {{on:string|null,t:number,next:number,last:string,fireCooldown:number,drawT:number,dir:{x:number,z:number},s:number,herd:any[],rival:any,panic:number,burnT:number,regrow:number,lionT:number,kidT:number,home:{x:number,z:number}|null,c:{x:number,z:number,den?:boolean}}} */
 const EV={on:null,t:0,next:rnd(150,240),last:'',fireCooldown:900,drawT:0,dir:{x:1,z:0},s:0,herd:[],rival:null,panic:0,burnT:0,regrow:0,lionT:0,kidT:0,home:null,c:{x:0,z:0}};
 const spOf=id=>SPECIES.find(s=>s.id===id);
 const maxLvl=()=>Math.max(...players.map(p=>p.L.lvl));
@@ -73,7 +73,8 @@ const across=(x,z)=>-(x-EV.c.x)*EV.dir.z+(z-EV.c.z)*EV.dir.x;
 const fromC=(x,z)=>Math.hypot(x-EV.c.x,z-EV.c.z);
 /** Wer im Spiel steht (auch die Leoparden der Gäste beim Gastgeber) */
 const living=()=>{ const l=actors().filter(p=>!p.dead); return l.length?l:players; };
-/** Mittelpunkt für ein neues Ereignis: ein zufälliger Spieler; beim Rivalen der Bau, wenn jemand in seiner Nähe ist */
+/** Mittelpunkt für ein neues Ereignis: ein zufälliger Spieler; beim Rivalen der Bau, wenn jemand in seiner Nähe ist
+ * @returns {{x:number,z:number,den?:boolean}} */
 function eventCenter(id){
   const l=living();
   if(id==='rival'&&l.some(p=>Math.hypot(p.x-CUB_HOME.x,p.z-CUB_HOME.z)<200)) return {x:CUB_HOME.x,z:CUB_HOME.z,den:true};

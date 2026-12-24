@@ -68,7 +68,10 @@ const worldHerds=new Map();
 let worldAnimalId=100000, worldContentTimer=0;
 /* Was in der weiten Welt lebt: je nach Trockenheit eine andere Mischung (Gewicht, Gruppengröße von–bis).
    Große Räuber und Riesenantilopen nur weit draußen und selten. */
+/** @typedef {[string,number,number,number]} Wild Art, Gewicht, kleinste und größte Gruppe */
+/** @type {Wild[]} */
 const WILD_WET=[['erdf',0.3,1,1],['deer',3,3,5],['boar',2,2,3],['capy',2,3,5],['hase',2,1,2],['gnu',1,5,8],['baboon',1,5,7],['ele',0.4,3,6],['hyena',1,2,3],['jack',0.7,2,3],['snake',0.7,1,1]];
+/** @type {Wild[]} */
 const WILD_DRY=[['erdf',0.7,1,2],['pango',0.6,1,1],['anti',3,3,5],['gnu',2,5,8],['hase',1.5,1,2],['baboon',0.7,5,7],['ele',0.6,3,6],['jack',1,2,3],['hyena',1.2,2,3],['snake',1,1,1],['giant',0.25,1,1],['lion',0.3,1,2]];
 const FAR_ONLY={giant:600,lion:520};   // Mindestabstand zur Weltmitte
 const W_JUV=0.55;   // wie JUV in animals.js
@@ -121,7 +124,7 @@ function spawnSmallGame(chunk,now){
   if(Math.hypot(x,z)<WORLD+40||pondAt(x,z,1.6)||dryness(x,z)>SMALL_GREEN) return;
   if(actors().some(p=>Math.hypot(p.x-x,p.z-z)<45)) return;
   const group=[], mice=2+Math.floor(random()*3), hares=random()<0.7?1+Math.floor(random()*2):0;
-  for(const [id,n,spread] of [['maus',mice,8],['hase',hares,14]]){ const sp=SPECIES.find(o=>o.id===id); if(!sp) continue;
+  for(const [id,n,spread] of /** @type {[string,number,number][]} */([['maus',mice,8],['hase',hares,14]])){ const sp=SPECIES.find(o=>o.id===id); if(!sp) continue;
     for(let i=0;i<n;i++){ const ax=x+(random()-0.5)*spread, az=z+(random()-0.5)*spread; if(!pondAt(ax,az,1.2)) group.push(makeWorldAnimal(sp,ax,az,null)); } }
   if(group.length) worldHerds.set(key,{group,deadCount:0});
 }

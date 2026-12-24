@@ -22,6 +22,10 @@ const INTERP_MS=150;
 const STALE_MS=4000, GONE_MS=12000;
 /** Laufzyklus wird modulo WALK_WRAP gesendet (kleine Zahlen) */
 const WALK_WRAP=Math.PI*20;
+/** Verbindung weg: so lange wird neu verbunden (Gastgeber öffnet denselben Raum wieder, Gäste treten wieder bei) */
+const RETRY_MS=120000, RETRY_STEPS=[1000,2000,3000,5000];
+/** So lange darf ein Verbindungsversuch dauern; ohne Antwort des Servers gilt die Verbindung nach DEAD_MS als tot (WLAN weg, Handy geschlafen) */
+const CONNECT_MS=8000, DEAD_MS=12000;
 const ONLINE_CFG='leolife-online';
 const HOST_ROOM_KEY='leolife-host-room', LAST_ROOM_KEY='leolife-last-room';
 const ROOM_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -35,9 +39,14 @@ function lastRoomCode(){ return readRoomCode(LAST_ROOM_KEY); }
 /**
  * Zustand der Verbindung.
  * @type {{ws:WebSocket|null, state:'off'|'connecting'|'online', role:''|'host'|'guest', room:string, id:number, host:number,
- *   peers:Map<number,{name:string,ping?:number|null,pingAt?:number}>, sendAt:number, profAt:number, ping:number|null, pingAt:number, pingSendAt:number, pingSentAt:number, pingSamples:number[], retry:boolean, want:{create?:boolean,room?:string}|null}}
+ *   peers:Map<number,{name:string,ping?:number|null,pingAt?:number}>, sendAt:number, profAt:number, ping:number|null, pingAt:number, pingSendAt:number, pingSentAt:number, pingSamples:number[], updAt:number, want:{create?:boolean,room?:string}|null}}
  */
-const net={ws:null,state:'off',role:'',room:'',id:0,host:0,peers:new Map(),sendAt:0,profAt:0,ping:null,pingAt:0,pingSendAt:0,pingSentAt:0,pingSamples:[],retry:false,want:null};
+const net={ws:null,state:'off',role:'',room:'',id:0,host:0,peers:new Map(),sendAt:0,profAt:0,ping:null,pingAt:0,pingSendAt:0,pingSentAt:0,pingSamples:[],updAt:0,want:null};
+/**
+ * Läuft gerade ein Neuverbinden? until: danach wird aufgegeben, n: Versuche, bye: Gastgeber hat den Raum absichtlich verlassen
+ * @type {{on:boolean, until:number, n:number, timer:any, bye:boolean}}
+ */
+const re={on:false,until:0,n:0,timer:null,bye:false};
 /**
  * Leoparden der anderen Geräte, Schlüssel 'Gerät:Spielernummer'.
  * @typedef {{key:string, peer:number, num:number, g:any, label:{c:HTMLCanvasElement,tex:any,sp:any}, labelTxt:string, furKey:string,
@@ -112,20 +121,38 @@ function connect(want,c=readForm()){
   ws.onmessage=e=>{ if(ws!==net.ws) return; traffic.down+=String(e.data).length; let m; try{ m=JSON.parse(String(e.data)); }catch(err){ return; } onMessage(m); };
   ws.onclose=()=>{ if(ws===net.ws) dropped(); };
   ws.onerror=()=>{};
+  setTimeout(()=>{ if(ws===net.ws&&net.state==='connecting') dropped(); },CONNECT_MS);
 }
 /** Verbindung schließen, ohne dass das als Abbruch zählt */
 function closeSocket(){ const ws=net.ws; net.ws=null; if(ws){ try{ ws.close(1000); }catch(e){} } }
 function reset(){ closeSocket(); net.state='off'; net.role=''; net.room=''; net.id=0; net.host=0; net.peers.clear(); net.ping=null; net.pingAt=0; net.pingSendAt=0; net.pingSentAt=0; net.pingSamples=[]; net.want=null; for(const k of [...remotes.keys()]) dropRemote(k); ghosts.length=0; }
 function netSend(o){ const ws=net.ws; if(ws&&ws.readyState===1&&net.state==='online'){ const s=JSON.stringify(o); traffic.up+=s.length; ws.send(s); } }
 
+/** Neuverbinden beenden (gelungen, aufgegeben oder abgebrochen) */
+function stopRetry(){ clearTimeout(re.timer); re.on=false; re.n=0; re.timer=null; netBar(''); }
+/** Hinweis am oberen Rand, solange neu verbunden wird */
+function netBar(t){ const b=$('netBar'); b.textContent=t; b.style.display=t?'block':'none'; }
+/**
+ * Raum want nach einem Abbruch wieder betreten bzw. als Gastgeber mit demselben Code wieder öffnen. Gibt false zurück, wenn die Zeit um ist.
+ * @param {{create?:boolean, room?:string}} want
+ */
+function retry(want){
+  const now=performance.now();
+  if(!re.on){ re.on=true; re.n=0; re.until=now+RETRY_MS; }
+  if(now>=re.until||!want||!want.room) return false;
+  const ms=RETRY_STEPS[Math.min(re.n,RETRY_STEPS.length-1)]; re.n++;
+  net.state='connecting'; net.want=want; status('Verbindung verloren – verbinde neu …'); renderOnline();
+  netBar(want.create?'Verbindung weg – Raum '+want.room+' wird wieder geöffnet …':'Verbindung zum Gastgeber weg – verbinde neu …');
+  clearTimeout(re.timer); re.timer=setTimeout(()=>{ if(re.on) connect(want,withDefault(onlineCfg())); },ms);
+  return true;
+}
 /** Verbindung unerwartet weg */
 function dropped(){
-  const was=net.state, want=net.want, role=want&&!want.create?'guest':'host';
+  const was=net.state, room=net.room, want=was==='online'&&room?(net.role==='host'?{create:true,room}:{room}):net.want, role=want&&!want.create?'guest':'host';
   reset();
-  if(was==='connecting'&&!net.retry){ status('Keine Verbindung zum Server. Bitte später noch einmal versuchen'+($('onAdv').hasAttribute('open')||onlineCfg().url?' oder die Server-Adresse prüfen.':'.')); if(session()?.rejoin) backToOwnWorld('Der Raum ist nicht erreichbar.'); renderOnline(); return; }
-  // Gast: einmal still neu verbinden (kurzer Aussetzer im WLAN)
-  if(was==='online'&&role==='guest'&&!net.retry){ net.retry=true; status('Verbindung verloren – verbinde neu …'); setTimeout(()=>connect(want,onlineCfg()),1500); renderOnline(); return; }
-  net.retry=false;
+  if((was==='online'||re.on)&&retry(want)) return;
+  if(was==='connecting'&&!re.on){ status('Keine Verbindung zum Server. Bitte später noch einmal versuchen'+($('onAdv').hasAttribute('open')||onlineCfg().url?' oder die Server-Adresse prüfen.':'.')); if(session()?.rejoin) backToOwnWorld('Der Raum ist nicht erreichbar.'); renderOnline(); return; }
+  stopRetry();
   toast(role==='host'?'Verbindung zum Server verloren – der Raum ist geschlossen.':'Verbindung zum Raum verloren.','#f2b84b');
   status('Nicht verbunden.'); renderOnline();
   if(role==='guest') backToOwnWorld('Die Verbindung ist weg.');
@@ -134,7 +161,7 @@ function dropped(){
 function onMessage(m){
   switch(m.t){
     case 'welcome': {
-      net.retry=false;
+      const again=re.on; stopRetry(); re.bye=false;
       const w=m.world||{}, guest=m.host!==m.id;
       if(guest&&(!NET_WORLD||w.seed!==WORLD_SEED||w.region!==REG_ID)){
         // In die Welt des Gastgebers neu laden (auch bei gleichem Samen: als Gast läuft die eigene Tierwelt nicht),
@@ -151,14 +178,22 @@ function onMessage(m){
       if(guest&&NET_WORLD) setSession({world:NET_WORLD,room:m.room,rejoin:true});
       net.profAt=0; status(''); renderOnline();
       if(guest) enterGame();
-      toast(guest?'Online im Raum '+m.room+' – '+[...net.peers.values()].map(p=>p.name).join(', '):'Raum '+m.room+' ist offen. Gib den Code an deine Mitspieler weiter.','#9be07f');
+      if(again) toast(guest?'Wieder verbunden.':'Raum '+m.room+' ist wieder offen.','#9be07f');
+      else toast(guest?'Online im Raum '+m.room+' – '+[...net.peers.values()].map(p=>p.name).join(', '):'Raum '+m.room+' ist offen. Gib den Code an deine Mitspieler weiter.','#9be07f');
       return;
     }
     case 'join': net.peers.set(m.id,{name:m.name}); net.profAt=0; for(const f of joinHooks) f(m.id); toast(m.name+' ist online dabei.','#9be07f'); renderOnline(); return;
     case 'leave': { const p=net.peers.get(m.id); net.peers.delete(m.id); dropPeer(m.id); if(p) toast(p.name+' hat den Raum verlassen.','#b9b7a6'); renderOnline(); return; }
-    case 'end': reset(); status('Der Gastgeber hat den Raum geschlossen.'); toast('Der Gastgeber hat den Raum geschlossen.','#f2b84b'); renderOnline(); backToOwnWorld('Der Raum ist zu Ende.'); return;
+    case 'end': { const want={room:net.room}, bye=re.bye; re.bye=false; reset();
+      // Ohne Abschied ist nur die Verbindung des Gastgebers abgerissen: Er öffnet den Raum gleich wieder
+      if(!bye&&retry(want)) return;
+      stopRetry(); status('Der Gastgeber hat den Raum geschlossen.'); toast('Der Gastgeber hat den Raum geschlossen.','#f2b84b'); renderOnline(); backToOwnWorld('Der Raum ist zu Ende.'); return; }
+    case 'bye': if(m.from===net.host) re.bye=true; return;
     case 'error': {
-      const rejoin=session()?.rejoin; reset(); net.retry=false; status(m.msg||'Fehler.'); renderOnline();
+      // Beim Neuverbinden: Der Gastgeber ist noch nicht zurück bzw. der Server hält die alte Verbindung noch für lebendig
+      const want=net.want, rejoin=session()?.rejoin; reset();
+      if(re.on&&(m.code==='room'||m.code==='occupied'||m.code==='full')&&retry(want)) return;
+      stopRetry(); status(m.msg||'Fehler.'); renderOnline();
       if(rejoin) backToOwnWorld(m.msg||'Der Raum ist nicht mehr da.');
       return;
     }
@@ -175,9 +210,14 @@ function onMessage(m){
   }
 }
 
+/** Gastgeber geht mit Absicht: Gäste sollen nicht auf ihn warten */
+function sayBye(){ if(net.role==='host') netSend({t:'bye'}); }
+window.addEventListener('pagehide',sayBye);
+/** Netz wieder da: nicht erst auf den nächsten Versuch warten */
+window.addEventListener('online',()=>{ if(re.on&&!net.ws&&net.want){ clearTimeout(re.timer); connect(net.want,withDefault(onlineCfg())); } });
 /** Raum verlassen (Knopf) */
 function leaveRoom(){
-  const guest=net.role==='guest'; reset(); net.retry=false; status(''); renderOnline();
+  const guest=net.role==='guest'; sayBye(); reset(); stopRetry(); status(''); renderOnline();
   if(guest) backToOwnWorld('Du hast den Raum verlassen.'); else setSession(null);
 }
 
@@ -282,11 +322,15 @@ function updateNet(now){
   if(net.state==='online'){
     if(now>=net.pingSendAt){ net.pingSendAt=now+2000; net.pingSentAt=now; netSend({t:'ping',c:now}); }
     if(net.pingAt&&now-net.pingAt>5000) net.ping=null;
+    // Nach einer Unterbrechung (Handy gesperrt, anderer Tab) zählt die Wartezeit neu: erst wieder eine Antwort abwarten
+    if(net.pingAt&&now-net.updAt>3000) net.pingAt=now;
+    if(net.pingAt&&now-net.pingAt>DEAD_MS) dropped();
   }
   if(net.state==='online'&&net.peers.size){
     if(now>=net.sendAt){ net.sendAt=now+SEND_MS; sendState(); }
     if(now>=net.profAt){ net.profAt=now+PROFILE_MS; sendProfile(); }
   }
+  net.updAt=now;
   if(remotes.size) updateRemotes(now);
 }
 
@@ -358,7 +402,7 @@ $('btnOnHost').onclick=()=>connect({create:true,room:/** @type {HTMLInputElement
 $('btnOnJoin').onclick=()=>connect({room:/** @type {HTMLInputElement} */($('onCode')).value.trim()});
 $('btnOnQuick').onclick=()=>{ const code=lastRoomCode(); if(code) connect({room:code}); };
 $('btnOnLeave').onclick=leaveRoom;
-$('btnOnCancel').onclick=()=>{ reset(); status(''); renderOnline(); };
+$('btnOnCancel').onclick=()=>{ const lost=re.on; reset(); stopRetry(); status(''); renderOnline(); if(lost) backToOwnWorld('Neuverbinden abgebrochen.'); };
 
 // Nach dem Neuladen in die Welt des Gastgebers: selbst wieder beitreten
 // (vor dem Spielstart: das Fenster zeigt dann Raum und „Spielen“)
