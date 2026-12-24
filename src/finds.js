@@ -1,5 +1,6 @@
 // LeoLife – Funde in der weiten Welt: Aufbau (Steinkreis, Elefantenfriedhof; die Riesenakazie pflanzt chunkplants.js) und Entdecken.
 // Wer einen Fund zum ersten Mal erreicht, bekommt Erfahrung; danach steht er dauerhaft auf der Karte (S.finds).
+import { applySurface } from './surfacetex.js';
 import { gainXp } from './actions.js';
 import { snd } from './audio.js';
 import { BONES } from './bonesmodel.js';
@@ -26,7 +27,7 @@ const FIND_HINT=260;
 const findRockGeo=(()=>{ const g=new THREE.IcosahedronGeometry(1,1), p=g.attributes.position;
   for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), n=1+0.1*Math.sin(x*5.3+z*3.1)+0.06*Math.sin(y*8.0+x*6.0); p.setXYZ(i,x*n,y*n,z*n); }
   g.computeVertexNormals(); return g; })();
-const findRockMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const findRockMat=applySurface(new THREE.MeshLambertMaterial({color:0xffffff}),'rock');
 const findBoneGeo=modelGeometry(BONES.wood), findBoneMat=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
 /** Stoßzahn: gebogen und zur Spitze hin dünner, steht mit dem dicken Ende im Boden */
 const tuskGeo=(()=>{ const n=9, m=7, pos=[], idx=[];

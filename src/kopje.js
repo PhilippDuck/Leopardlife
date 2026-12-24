@@ -3,6 +3,7 @@
 // die im Startgebiet und in der weiten Welt zum Bau für die Jungen werden kann. Lage: kopjesites.js.
 // Für das Klettern stehen Fläche und Höhle als Einträge ohne Teile in der Baumliste (kopje: Fels, cave: Höhle) –
 // so gelten Sicherheit, Schlafen und Beute-Mitnehmen wie auf Bäumen.
+import { applySurface } from './surfacetex.js';
 import { scene } from './engine.js';
 import { seeded } from './noise.js';
 import { H, addCol, addSight, registerCull, removeCol, removeSight, unregisterCull } from './terrain.js';
@@ -24,7 +25,7 @@ const kopRockGeo=(()=>{
     let yy=y*n; if(yy>KOP_FLAT) yy=KOP_FLAT+(yy-KOP_FLAT)*0.2; p.setXYZ(i,x*n,yy,z*n); }
   g.computeVertexNormals(); return g;
 })();
-const kopRockMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const kopRockMat=applySurface(new THREE.MeshLambertMaterial({color:0xffffff}),'rock');
 /** Höhleneingang: dunkle Halbkuppel hinter dem Felsbogen */
 const kopCaveGeo=new THREE.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2);
 const kopCaveMat=new THREE.MeshBasicMaterial({color:0x14100c});
@@ -40,14 +41,14 @@ const roomDomeGeo=(()=>{
   g.computeVertexNormals(); return g;
 })();
 // Die Sonne scheint auch hier unten (kein Schatten der Erde darüber): Wände und Boden leuchten deshalb fast nur aus sich selbst
-const roomWallMat=new THREE.MeshLambertMaterial({color:0x1a120c,emissive:0x3a2a1c,side:THREE.BackSide});
-const roomFloorMat=new THREE.MeshLambertMaterial({color:0x140e08,emissive:0x4a3824});
+const roomWallMat=applySurface(new THREE.MeshLambertMaterial({color:0x1a120c,emissive:0x3a2a1c,side:THREE.BackSide}),'cave');
+const roomFloorMat=applySurface(new THREE.MeshLambertMaterial({color:0x140e08,emissive:0x4a3824}),'soil');
 const roomGlowMat=new THREE.MeshBasicMaterial({color:0xffe2b0,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide});
 /** Felswände rundum im Raum (Meshy-Modell, 3 m hoch), ein Liegeplatz aus Sand und daneben alte Knochen */
 const roomWallGeo=modelGeometry(CAVE_WALL.wood), roomBonesGeo=modelGeometry(BONES.wood);
-const roomRockMat=new THREE.MeshLambertMaterial({color:0x9a8270,emissive:0x24190f,vertexColors:true});
+const roomRockMat=applySurface(new THREE.MeshLambertMaterial({color:0x9a8270,emissive:0x24190f,vertexColors:true}),'cave');
 const roomBonesMat=new THREE.MeshLambertMaterial({color:0xb8a890,emissive:0x3a3024,vertexColors:true});
-const roomSandMat=new THREE.MeshLambertMaterial({color:0x1c140c,emissive:0x6b5538});
+const roomSandMat=applySurface(new THREE.MeshLambertMaterial({color:0x1c140c,emissive:0x6b5538}),'soil');
 /** Unregelmäßiger, flacher Sandfleck */
 const roomSandGeo=(()=>{ const g=new THREE.CircleGeometry(1.5,18); g.rotateX(-Math.PI/2); const p=g.attributes.position;
   for(let i=1;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i), a=Math.atan2(z,x), n=1+0.12*Math.sin(a*3+0.7)+0.07*Math.sin(a*5); p.setXYZ(i,x*n*1.25,0,z*n); } return g; })();

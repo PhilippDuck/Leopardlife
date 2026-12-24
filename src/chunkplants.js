@@ -2,7 +2,7 @@
 import { CHUNK } from './chunks.js';
 import { scene } from './engine.js';
 import { H, WORLD, dryness, pondAt, addCol, addSight, removeCol, removeSight, registerCull, unregisterCull } from './terrain.js';
-import { rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, makeGiantTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
+import { rockMaterial, rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, makeGiantTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
 import { isGrassClear } from './grasszones.js';
 import { kopjeNear } from './kopjesites.js';
 import { FIND_CELL, findAt, findNear } from './findsites.js';
@@ -81,7 +81,7 @@ function fillPlants(chunk){
   const rocks=kinds.rock.map(({x,z})=>({x,z,sy:0.25+rng()*0.45,sx:0.4+rng()*0.8,sz:0.4+rng()*0.8,ry:rng()*6.28,h:0.07+rng()*0.04,s:0.06+rng()*0.08,l:0.45+rng()*0.15}))
     .filter(r=>claimSpot(r.x,r.z,(r.sx+r.sz)*0.4,own));
   if(rocks.length){
-    const mesh=new THREE.InstancedMesh(rockGeometry,vegetationBushes.material,rocks.length), color=new THREE.Color();
+    const mesh=new THREE.InstancedMesh(rockGeometry,rockMaterial,rocks.length), color=new THREE.Color();
     rocks.forEach(({x,z,sx,sy,sz,ry,h,s,l},i)=>{
       mesh.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(x,H(x,z)+sy*0.25,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new THREE.Vector3(sx,sy,sz)));
       mesh.setColorAt(i,color.setHSL(h,s,l));
