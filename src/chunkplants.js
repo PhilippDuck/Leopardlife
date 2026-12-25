@@ -2,7 +2,7 @@
 import { CHUNK } from './chunks.js';
 import { scene } from './engine.js';
 import { H, WORLD, dryness, pondAt, addCol, addSight, removeCol, removeSight, registerCull, unregisterCull } from './terrain.js';
-import { rockMaterial, rockGeometry, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, makeGiantTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
+import { rockMaterial, rockGeometry, dryBushGeometry, dryBushMaterial, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, makeGiantTree, TREE_GAP, treeKinds, leafMeshes, leafGeoLo, trees, setTree, patches, tallGeo, tallMat, treeSlot, releaseTree } from './vegetation.js';
 import { isGrassClear } from './grasszones.js';
 import { kopjeNear } from './kopjesites.js';
 import { FIND_CELL, findAt, findNear } from './findsites.js';
@@ -72,7 +72,7 @@ function fillPlants(chunk){
   // Erst alle Zufallszahlen eines Platzes ziehen, dann prüfen, ob er frei ist (sonst entfällt er, der Rest bleibt gleich)
   const dry=kinds.dry.map(({x,z})=>({x,z,k:0.6+rng()*0.45,sy:0.6+rng()*0.4,ry:rng()*6.28,t:dryBushColor(rng)})).filter(b=>claimSpot(b.x,b.z,b.k*0.7,own));
   if(dry.length){
-    const mesh=new THREE.InstancedMesh(dryBushGeometry,vegetationBushes.material,dry.length), color=new THREE.Color();
+    const mesh=new THREE.InstancedMesh(dryBushGeometry,dryBushMaterial,dry.length), color=new THREE.Color();
     dry.forEach(({x,z,k,sy,ry,t},i)=>{
       mesh.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(x,H(x,z)-0.05,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new THREE.Vector3(k,sy,k)));
       mesh.setColorAt(i,color.setHSL(t.h,t.s,t.l)); sight(x,z,k*0.8,sy*0.9,0.35); });

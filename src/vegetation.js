@@ -1,5 +1,5 @@
 // LeoLife – Pflanzen: Bäume (mit Ausblenden vor der Kamera), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck. (Der Bau ist ein Felsplateau mit Höhle, kopje.js.)
-import { applyLog, applySurface } from './surfacetex.js';
+import { addSoftNormals, applyLeaves, applyLog, applySurface } from './surfacetex.js';
 import { camera, grassLight, scene, windU } from './engine.js';
 import { isGrassClear, onGrassClearZone } from './grasszones.js';
 import { REG, WORLD_SEED, pScale } from './save.js';
@@ -124,10 +124,10 @@ function makeGiantTree(x,z,random){
   const lm=windy(new THREE.MeshLambertMaterial({color:0xffffff}));
   treeKinds.wood={geo:wg,mat:wm,list:woodMeshes};
   treeKinds.leaf={geo:leafGeoHi,mat:lm,list:leafMeshes};
-  const mwm=applySurface(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),'bark'), mlm=windy(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}));
+  const mwm=applySurface(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),'bark'), mlm=()=>windy(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true})), lmJungle=applyLeaves(mlm(),2.3), lmAcacia=applyLeaves(mlm(),1.5);
   for(const name in TREE_MODELS){ const M=TREE_MODELS[name];
     treeKinds[name+'Wood']={geo:modelGeometry(M.wood),mat:mwm,list:modelMeshes};
-    if(M.leaf) treeKinds[name+'Leaf']={geo:modelGeometry(M.leaf),mat:mlm,list:modelMeshes}; }
+    if(M.leaf) treeKinds[name+'Leaf']={geo:addSoftNormals(modelGeometry(M.leaf)),mat:name.startsWith('acacia')?lmAcacia:lmJungle,list:modelMeshes}; }
   const MS={};
   for(const kind in N){ const K=treeKinds[kind], ms=MS[kind]={}; for(const k in N[kind]){ const m=ms[k]=new THREE.InstancedMesh(K.geo,K.mat,N[kind][k]); K.list.push(m); registerTile(m,+k,84); } }
   const c=new THREE.Color();
@@ -179,8 +179,10 @@ function fitGeometry(part,halfW,h,y0){
   g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2); g.scale(sxz,sy,sxz); g.translate(0,y0,0); g.computeBoundingSphere(); return g;
 }
 /** Grüner Busch: wie früher eine Kugel mit Radius 1 um den Platzierungspunkt (der 0,45 · Höhe über dem Boden liegt) */
-const bushGeometry=fitGeometry(BUSH.wood,1,1.6,-0.45);
-const bushMaterial=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
+const bushGeometry=addSoftNormals(fitGeometry(BUSH.wood,1,1.6,-0.45));
+const bushMaterial=applyLeaves(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),1.1);
+/** Vertrockneter Busch: kahle Zweige, ohne Blätter */
+const dryBushMaterial=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
 function bushColor(sav,random=Math.random){
   const range=(a,b)=>a+random()*(b-a);
   return {h:sav?range(0.17,0.24):range(0.28,0.36),s:range(0.35,0.5),l:sav?range(0.33,0.42):range(0.24,0.34)};
@@ -223,7 +225,7 @@ function shrubKind(d,random=Math.random){
   si=0; scatter(shrubs.dry.length,dryBushGeometry,()=>{ const p=shrubs.dry[si++], k=wrnd(0.6,1.05), sy=wrnd(0.6,1.0), o={x:p.x,z:p.z,y:H(p.x,p.z)-0.05,sx:k,sy,sz:k,ry:wr()*6,...dryBushColor(wr)};
     if(!claimSpot(p.x,p.z,k*0.7)) return null;
     addSight(p.x,p.z,k*0.8,sy*0.9,0.35);   // vertrocknet: man sieht teilweise hindurch
-    return o; },true,bushMaterial);
+    return o; },true,dryBushMaterial);
   // Steine: erst alle Zufallszahlen ziehen, dann prüfen, ob der Platz frei ist (sonst entfällt der Stein)
   const rock=(p,o)=>{ const {sx,sy,sz}=o;
     if(!claimSpot(p.x,p.z,(sx+sz)*0.4)) return null;
@@ -349,4 +351,4 @@ function thornAt(x,z){ for(let i=0;i<patches.length;i++){ const p=patches[i]; if
 function inGrass(x,z){ if(isGrassClear(x,z)) return false; for(let i=0;i<patches.length;i++){ const p=patches[i]; if(p.burnt) continue; const dx=x-p.x, dz=z-p.z; if(dx*dx+dz*dz<p.r*p.r) return true; } return false; }
 
 
-export { rockMaterial, makeGiantTree, TREE_GAP, rockGeometry, thornAt, treeKinds, modelMeshes, releaseTree, treeSlot, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, woodMeshes, setTree, fadedTrees, applyTreeView, _tm, _tv, inGrass, leafGeoHi, leafGeoLo, leafMeshes, leafTime, patches, tallGeo, tallMat, trees, updateTrees };
+export { dryBushMaterial, rockMaterial, makeGiantTree, TREE_GAP, rockGeometry, thornAt, treeKinds, modelMeshes, releaseTree, treeSlot, dryBushGeometry, dryBushColor, shrubKind, bushGeometry, bushMaterial, bushColor, makeTree, woodMeshes, setTree, fadedTrees, applyTreeView, _tm, _tv, inGrass, leafGeoHi, leafGeoLo, leafMeshes, leafTime, patches, tallGeo, tallMat, trees, updateTrees };
