@@ -83,4 +83,23 @@ function applySurface(mat,kind){
   return mat;
 }
 
-export { applySurface, uSurf };
+/**
+ * Liegende Stämme (Zylinder, Achse y, mit Instanzen): Rinde läuft den Stamm entlang, an den Enden Schnittfläche mit Jahresringen.
+ * Aufgelegt über die Texturkoordinaten des Zylinders, damit sich die Rinde mit dem Stamm dreht.
+ */
+function applyLog(mat){
+  mat.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{uSfT:{value:barkTex},uSfOn:uSurf});
+    sh.vertexShader='varying vec3 vLg; varying float vCap;\n'+sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n float lgL=1.0;\n#ifdef USE_INSTANCING\n lgL=length(instanceMatrix[1].xyz);\n#endif\n vCap=step(0.9,abs(normal.y)); vLg=vec3(uv,uv.y*lgL);');
+    sh.fragmentShader='uniform sampler2D uSfT; uniform float uSfOn; varying vec3 vLg; varying float vCap;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n if(uSfOn>0.5){\n'+
+      '  if(vCap>0.5){ vec2 c=vLg.xy-0.5; float n=texture2D(uSfT,vLg.xy*0.7).b, d=length(c)*2.0, ring=sin((d+n*0.10)*46.0)*0.5+0.5, rim=smoothstep(0.86,0.93,d+(n-0.5)*0.12);\n'+
+      '   diffuseColor.rgb=mix(vec3(0.46,0.32,0.19)*(0.72+ring*0.4),diffuseColor.rgb*0.7,rim)*(0.7+n*0.6); }\n'+
+      '  else { vec4 t=texture2D(uSfT,vec2(vLg.x*2.0,vLg.z/2.4)); diffuseColor.rgb*=clamp(1.0+(t.b-0.5)*2.1+(t.r-0.5)*0.8,0.25,1.9); } }');
+  };
+  mat.customProgramCacheKey=()=>'log';
+  return mat;
+}
+
+export { SN, applyLog, applySurface, soilTex, sstep, surfaceTexture, tileNoise, uSunDir, uSurf };

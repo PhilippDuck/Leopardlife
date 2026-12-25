@@ -9,7 +9,8 @@ import { dryness, GLSL_H, H, hash2, onView, pondAt, registerCull, unregisterCull
 import { rnd } from './util.js';
 import { seeded } from './noise.js';
 import { REG, WORLD_SEED } from './save.js';
-import { applyGroundDetail } from './groundtex.js';
+import { applyGroundDetail, toneGround } from './groundtex.js';
+import { on } from './events.js';
 import { releaseSpots } from './spots.js';
 
 const CHUNK=64, SEG=26;
@@ -22,17 +23,18 @@ const chunkOf=v=>Math.floor(v/CHUNK);
 
 /* ---------- Boden je Chunk ---------- */
 const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
-applyGroundDetail(groundMat);   // gemalte Detailtextur aus der Nähe (groundtex.js)
 const c1=new THREE.Color(REG.ground[0]), c2=new THREE.Color(REG.ground[1]), dirt=new THREE.Color(0x8f7248), sand=new THREE.Color(0xcbbb8c), mud=new THREE.Color(0x66684a), marsh=new THREE.Color(0x526844), _c=new THREE.Color();
+applyGroundDetail(groundMat,{c1,c2,dirt});   // Gras, Erde und Sand (groundtex.js)
 function newGroundMesh(){
   const g=new THREE.PlaneGeometry(CHUNK,CHUNK,SEG,SEG); g.rotateX(-Math.PI/2);
   const n=g.attributes.position.count;
   g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute('gk',new THREE.BufferAttribute(new Float32Array(n*4),4));   // Anteile: Trockenheit, Erde, Sand, Nässe
   const m=new THREE.Mesh(g,groundMat); m.receiveShadow=true; m.userData.base=Float32Array.from(g.attributes.position.array); return m;
 }
 /** Boden-Stück für Chunk (cx,cz) füllen: Höhe, Farbe (Gras, Erde, Ufer) und Normalen aus der Höhenformel */
 function fillGround(m,cx,cz){
-  const g=m.geometry, p=g.attributes.position, base=m.userData.base, col=g.attributes.color.array, nor=g.attributes.normal.array, E=0.5;
+  const g=m.geometry, p=g.attributes.position, base=m.userData.base, col=g.attributes.color.array, nor=g.attributes.normal.array, gk=g.attributes.gk.array, E=0.5;
   const ox=cx*CHUNK+CHUNK/2, oz=cz*CHUNK+CHUNK/2;
   for(let i=0;i<p.count;i++){
     const x=base[i*3]+ox, z=base[i*3+2]+oz;
@@ -41,16 +43,17 @@ function fillGround(m,cx,cz){
     _c.copy(c1).lerp(c2,t);
     const wet=swampFactor(x,z);
     if(wet>0.12) _c.lerp(marsh,wet*0.68);
-    const n=vnoise(x,z);
+    const n=vnoise(x,z); let earth=n>0.3?Math.min(1,(n-0.3)*3):0, sandy=0, damp=wet*0.7;
     if(n>0.3) _c.lerp(dirt,Math.min(1,(n-0.3)*3)*0.75); else if(n<-0.3) _c.multiplyScalar(1+Math.max(-0.22,(n+0.3)*0.6));
     const po=pondAt(x,z,1.35);
-    if(po){ const d=Math.hypot(x-po.x,z-po.z)/po.r; if(d<0.86) _c.copy(mud); else _c.lerp(sand,Math.min(1,(1.35-d)/0.3)); }
+    if(po){ const d=Math.hypot(x-po.x,z-po.z)/po.r; if(d<0.86){ _c.copy(mud); sandy=0.3; } else { sandy=Math.min(1,(1.35-d)/0.3); _c.lerp(sand,sandy); } earth*=1-sandy; damp=Math.max(damp,Math.min(1,Math.max(0,(1.16-d)/0.2))); }
+    gk[i*4]=t; gk[i*4+1]=earth; gk[i*4+2]=sandy; gk[i*4+3]=damp;
     const kk=0.94+hash2(x,z)*0.12;
     col[i*3]=_c.r*kk; col[i*3+1]=_c.g*kk; col[i*3+2]=_c.b*kk;
     const hx=(H(x+E,z)-H(x-E,z))/(2*E), hz=(H(x,z+E)-H(x,z-E))/(2*E), l=Math.hypot(hx,1,hz);
     nor[i*3]=-hx/l; nor[i*3+1]=1/l; nor[i*3+2]=-hz/l;
   }
-  p.needsUpdate=true; g.attributes.color.needsUpdate=true; g.attributes.normal.needsUpdate=true; g.computeBoundingSphere();
+  p.needsUpdate=true; g.attributes.color.needsUpdate=true; g.attributes.gk.needsUpdate=true; g.attributes.normal.needsUpdate=true; g.computeBoundingSphere();
 }
 
 function loadChunk(cx,cz){
@@ -105,6 +108,8 @@ function loadAllNow(){ plan(); while(queue.length){ const q=queue.shift(); loadC
 const FAR_SIZE=1800, FAR_SEG=90, FAR_STEP=FAR_SIZE/FAR_SEG;
 const farUni={uPl:{value:[new THREE.Vector2(),new THREE.Vector2(),new THREE.Vector2(),new THREE.Vector2()]},uN:{value:1},uHole:{value:150}};
 const farMat=new THREE.MeshLambertMaterial({color:new THREE.Color(REG.ground[1]).multiplyScalar(0.92)});
+const farTone=()=>{ toneGround(farMat.color.set(REG.ground[1]).multiplyScalar(0.92)); };
+farTone(); on('quality',farTone);
 farMat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,farUni);
   sh.vertexShader='uniform vec2 uPl[4]; uniform int uN; uniform float uHole;\n'+GLSL_H+sh.vertexShader

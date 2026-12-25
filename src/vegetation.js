@@ -1,5 +1,5 @@
 // LeoLife – Pflanzen: Bäume (mit Ausblenden vor der Kamera), Büsche, Felsen, Stämme, Blumen, Bodengras, hohes Gras als Versteck. (Der Bau ist ein Felsplateau mit Höhle, kopje.js.)
-import { applySurface } from './surfacetex.js';
+import { applyLog, applySurface } from './surfacetex.js';
 import { camera, grassLight, scene, windU } from './engine.js';
 import { isGrassClear, onGrassClearZone } from './grasszones.js';
 import { REG, WORLD_SEED, pScale } from './save.js';
@@ -235,12 +235,16 @@ function shrubKind(d,random=Math.random){
   scatter(170,rockGeometry,()=>{ const p=spot(12,WORLD), sy=wrnd(0.3,1.2), sx=wrnd(0.4,1.8), sz=wrnd(0.4,1.8);
     return rock(p,{x:p.x,z:p.z,y:H(p.x,p.z)+sy*0.25,sx,sy,sz,ry:wr()*6,h:wrnd(0.07,0.12),s:wrnd(0.04,0.12),l:wrnd(0.42,0.6)}); },true,rockMaterial);
   // Liegende Stämme: Kreise entlang des Stamms
-  scatter(34,new THREE.CylinderGeometry(0.34,0.4,1,7),()=>{ const p=spot(15,170), len=wrnd(2.5,5.5), ry=wr()*6, n=Math.ceil(len/0.7);
-    const o={x:p.x,z:p.z,y:H(p.x,p.z)+0.28,sx:wrnd(0.8,1.3),sy:len,sz:wrnd(0.8,1.3),rz:Math.PI/2,ry,h:wrnd(0.06,0.09),s:wrnd(0.3,0.45),l:wrnd(0.2,0.3)};
+  // leicht krumm und knorrig (Versatz hängt nur von der Lage ab)
+  const logGeo=new THREE.CylinderGeometry(0.34,0.4,1,12,5), lp=logGeo.attributes.position;
+  for(let i=0;i<lp.count;i++){ const x=lp.getX(i), y=lp.getY(i), z=lp.getZ(i), k=1+0.07*Math.sin(x*9+y*7)+0.05*Math.sin(z*11-y*13); lp.setXYZ(i,x*k+0.05*Math.sin(y*4),y,z*k+0.04*Math.cos(y*5)); }
+  const logMat=applyLog(new THREE.MeshLambertMaterial({color:0xffffff}));
+  scatter(34,logGeo,()=>{ const p=spot(15,170), len=wrnd(2.5,5.5), ry=wr()*6, n=Math.ceil(len/0.7);
+    const o={x:p.x,z:p.z,y:H(p.x,p.z)+0.28,sx:wrnd(0.8,1.3),sy:len,sz:wrnd(0.8,1.3),rz:Math.PI/2,ry,h:wrnd(0.06,0.09),s:wrnd(0.18,0.3),l:wrnd(0.24,0.34)};
     const along=Array.from({length:n+1},(_,j)=>{ const u=(j/n-0.5)*len; return [p.x+Math.cos(ry)*u,p.z-Math.sin(ry)*u]; });
     if(!along.every(([x,z])=>spotFree(x,z,0.45))) return null;
     for(const [x,z] of along){ takeSpot(x,z,0.45); addCol(x,z,0.42,true); addSight(x,z,0.4,0.62,0.7); }
-    return o; },true);
+    return o; },true,logMat);
   // Blumen in kleinen Gruppen, vor allem im grünen Zentrum
   const fl=[[0.14,0.9,0.6],[0.92,0.7,0.68],[0.0,0.0,0.95],[0.06,0.9,0.58],[0.75,0.5,0.7]]; let cl=null, cc=null;
   scatter(1100,new THREE.OctahedronGeometry(0.13,0),i=>{ if(i%14===0){ cl=spot(8,150); cc=fl[Math.floor(wr()*fl.length)]; }

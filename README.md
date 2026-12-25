@@ -75,14 +75,14 @@ Kein Build-Schritt: Der Browser lädt die Dateien direkt. three.js (r128, MIT-Li
 | `src/goals.js` | Tagesziele |
 | `src/hide.js` | Versteck-Anzeige am Fadenkreuz und dunkler Bildrand |
 | `src/groundfx.js` | Trockenrisse um Wasserlöcher im Trockenen, Gischt an den Furten |
-| `src/groundtex.js` | Detailtextur für den Boden: gemalt per Canvas, nahtlos kachelbar, in zwei Maßstäben gemischt und mit der Entfernung ausgeblendet; bei niedriger Grafik aus |
+| `src/groundtex.js` | Bodentexturen (Gras, Erde, Sand, nasses Ufer): beim Start berechnet, nach den Anteilen je Ecke gemischt; bei niedriger Grafik aus |
 | `src/hud.js` | Anzeige: Entdeckungswarnung, Kamera, Fadenkreuz, Statusleisten, Ziel, Spürkarte |
 | `src/input.js` | Eingabe über Tastatur, Maus und Touch, Umschalten der Anzeige je nach zuletzt benutzter Eingabe |
 | `src/kin.js` | Partner und Elterntiere am Bau: verteidigen, Futter bringen, beschützen; Wechsel ins Junge |
 | `src/kopje.js` | Felsplateaus und kleine Felsgruppen: Granitblöcke mit flacher Oberseite (Plateaus mit Höhle, im Startgebiet mit Höhlenraum darunter), Klettern und Höhle über die Baumliste, nachgeladen in der weiten Welt |
 | `src/dens.js` | Auszug und Elternbaue: eigener Bau ab 300 m, Eltern bleiben am alten Bau, Wegweiser zur nächsten Höhle |
 | `src/findsites.js`, `src/finds.js` | Funde in der weiten Welt (Riesenakazie, Elefantenfriedhof, Steinkreis): Lage, Aufbau, Entdecken |
-| `src/surfacetex.js` | Texturen für Fels, Höhlen und Rinde: beim Start berechnet, aus drei Richtungen aufgelegt, bei niedriger Grafik aus |
+| `src/surfacetex.js` | Texturen für Fels, Höhlen, Rinde und liegende Stämme: beim Start berechnet, aus drei Richtungen aufgelegt, bei niedriger Grafik aus |
 | `src/kopjesites.js` | Lage und Größe der Felsplateaus und Felsgruppen im Startgebiet und in der weiten Welt (Pflanzen weichen ihnen aus) |
 | `src/kinship.js` | Verwandtschaft und Familie im gemeinsamen Spiel: wer mit wem verwandt ist, Spieler als Paar, Wurf mit einem Jungen je Spieler |
 | `src/life.js` | Lebenslauf: Hunger, Durst, Altern, Fressen aus dem Vorrat |
